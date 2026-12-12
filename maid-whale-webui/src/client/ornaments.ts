@@ -2,10 +2,12 @@ import css from './deepseek-workshop.module.css'
 import { ORNAMENT_ART, type OrnamentId, type OrnamentMode } from './ornament-art.generated.ts'
 import { chooseOrnaments } from './ornament-policy.ts'
 import {
+  composerSelector,
   createForeignUiGate,
   createStyleReader,
   createVisibility,
   mutationNeedsScan,
+  workspaceTree,
   type ForeignUiGate,
   type VisibilityCheck,
 } from './scan.ts'
@@ -44,6 +46,11 @@ function workspaceLabelForTree(
   isVisible: VisibilityCheck,
 ): HTMLElement | null {
   if (!tree) return null
+  const workspace = tree.closest('[data-slot="sidebar.workspaces"]')
+  if (workspace) {
+    const label = workspace.querySelector<HTMLElement>('[class*="_sectionLabel"]')
+    return label && isVisible(label) ? label : null
+  }
   for (let current: HTMLElement | null = tree; current && current !== body; current = current.parentElement) {
     const header = current.previousElementSibling
     if (!(header instanceof HTMLElement) || !isVisible(header)) continue
@@ -67,12 +74,14 @@ function resolveTargets(body: HTMLElement): Targets {
   const isForeignUi = createForeignUiGate(body)
   const styleOf = createStyleReader(body)
   const isVisible = createVisibility(body, styleOf)
-  const tree = visibleTarget(body, '[role="tree"]', isForeignUi, isVisible)
+  const workspace = workspaceTree(body, isForeignUi)
+  const tree = workspace && isVisible(workspace) && !isForeignUi(workspace) ? workspace : null
+  const selected = tree?.querySelector<HTMLElement>('[role="treeitem"][aria-selected="true"]')
   return {
-    selectedNav: visibleTarget(body, '[role="treeitem"][aria-selected="true"]', isForeignUi, isVisible),
+    selectedNav: selected && !isForeignUi(selected) && isVisible(selected) ? selected : null,
     tree,
     workspaceLabel: workspaceLabelForTree(tree, body, isVisible),
-    composer: visibleTarget(body, 'textarea, [contenteditable="true"], input:not([type])', isForeignUi, isVisible),
+    composer: visibleTarget(body, composerSelector(body), isForeignUi, isVisible),
     dialog: visibleTarget(body, '[role="dialog"]', isForeignUi, isVisible),
     heading: visibleTarget(body, 'main h1, main h2, [role="main"] h1, [role="main"] h2', isForeignUi, isVisible),
   }
@@ -91,16 +100,45 @@ function targetFor(id: OrnamentId, targets: Targets): HTMLElement | null {
     case 'bow':
       return targets.selectedNav
     case 'whaleTail':
-      return targets.workspaceLabel ?? targets.tree
+      return targets.workspaceLabel ?? (targets.tree?.closest('[data-slot="sidebar.workspaces"]') ? null : targets.tree)
     case 'bubbles':
     case 'ribbonTab':
-      return targets.composer
+      return targets.composer?.closest<HTMLElement>('[data-dsh-frame="composer-shell"]') ?? targets.composer
     case 'apronCrest':
     case 'headbandCorner':
       return targets.dialog
     case 'hairWave':
       return targets.heading
   }
+}
+
+// Decorations live above the app. Only paint them in free space belonging
+// to their target, including when the sidebar is scrolled or resized.
+function hasRoom(id: OrnamentId, target: HTMLElement, rect: DOMRect): boolean {
+  if (!rect.width || !rect.height || target.matches('[role="tree"]')) return false
+  const doc = target.ownerDocument
+  if (rect.bottom < 0 || rect.top >= doc.documentElement.clientHeight) return false
+  if (id === 'apronCrest' || id === 'headbandCorner') {
+    const nav = target.querySelector(':scope > nav')
+    if (!nav || nav.getBoundingClientRect().width < 110) return false
+    const last = Array.from(nav.querySelectorAll('button')).at(-1)
+    return !!last && last.getBoundingClientRect().bottom + 104 <= rect.bottom
+  }
+  if (id === 'whaleTail' || id === 'bow') {
+    const x = rect.right - 4
+    const y = rect.top + rect.height / 2
+    const offset = Math.min(12, rect.height / 2 - 1)
+    if (!target.contains(doc.elementFromPoint(x, y - offset)) || !target.contains(doc.elementFromPoint(x, y + offset)))
+      return false
+    if (id === 'bow') return rect.height >= 26
+    const actions = target.parentElement?.querySelector('button')
+    return rect.right + 44 <= (actions?.getBoundingClientRect().left ?? doc.documentElement.clientWidth)
+  }
+  const column = target.closest('[data-slot="conversation.composer"]')?.parentElement
+  const bounds = column?.getBoundingClientRect()
+  if (id === 'hairWave' && rect.top < 24) return false
+  if (id === 'ribbonTab') return rect.left - (bounds?.left ?? 0) >= 86
+  return (bounds?.right ?? doc.documentElement.clientWidth) - rect.right >= (id === 'hairWave' ? 120 : 54)
 }
 
 export function createOrnamentController(body: HTMLElement, options: { wide: boolean }): OrnamentController {
@@ -117,6 +155,7 @@ export function createOrnamentController(body: HTMLElement, options: { wide: boo
   body.append(layer)
 
   const resizeObserver = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => schedule())
+  let observed = new Set<HTMLElement>()
 
   const clearTargetMarkers = () => {
     body.querySelectorAll<HTMLElement>('[data-dsh-ornament-target]').forEach((target) => {
@@ -143,13 +182,14 @@ export function createOrnamentController(body: HTMLElement, options: { wide: boo
       if (!selectedSet.has(image.dataset.dshOrnament as OrnamentId)) image.remove()
     })
     clearTargetMarkers()
-    resizeObserver?.disconnect()
+    const nextTargets = new Set<HTMLElement>()
 
     for (const id of selected) {
       const target = targetFor(id, targets)
       if (!target) continue
       target.dataset.dshOrnamentTarget = id
-      resizeObserver?.observe(target)
+      nextTargets.add(target)
+      if (!observed.has(target)) resizeObserver?.observe(target)
 
       let image = layer.querySelector<HTMLImageElement>(`img[data-dsh-ornament="${id}"]`)
       if (!image) {
@@ -161,13 +201,21 @@ export function createOrnamentController(body: HTMLElement, options: { wide: boo
         image.setAttribute('aria-hidden', 'true')
         layer.append(image)
       }
-      image.src = ORNAMENT_ART[mode][id]
+      if (image.dataset.mode !== mode) {
+        image.src = ORNAMENT_ART[mode][id]
+        image.dataset.mode = mode
+      }
       const rect = target.getBoundingClientRect()
+      image.hidden = !hasRoom(id, target, rect)
       image.style.setProperty('--dsw-x', `${rect.left}px`)
       image.style.setProperty('--dsw-y', `${rect.top}px`)
       image.style.setProperty('--dsw-w', `${rect.width}px`)
       image.style.setProperty('--dsw-h', `${rect.height}px`)
     }
+    for (const target of observed) {
+      if (!nextTargets.has(target)) resizeObserver?.unobserve(target)
+    }
+    observed = nextTargets
   }
 
   const requestFrame = (callback: FrameRequestCallback): number => {
@@ -190,6 +238,7 @@ export function createOrnamentController(body: HTMLElement, options: { wide: boo
     const externalMutations = mutations.filter((mutation) => !layer.contains(mutation.target))
     if (mutationNeedsScan(externalMutations)) schedule()
   })
+  mutationObserver.observe(body.ownerDocument.head, { childList: true, subtree: true })
   mutationObserver.observe(body, {
     attributes: true,
     attributeFilter: ['aria-hidden', 'aria-selected', 'class', 'hidden', 'open', 'role', 'style'],

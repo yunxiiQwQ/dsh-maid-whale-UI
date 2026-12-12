@@ -56,13 +56,33 @@ function parseStyleSheet(style: HTMLStyleElement): ParsedStyleSheet {
     skipped so host components never count as plugin UI. */
 export function foreignClassNames(body: HTMLElement): Set<string> {
   const names = new Set<string>()
-  body.ownerDocument.querySelectorAll<HTMLStyleElement>('style[data-plugin-css]').forEach((style) => {
-    const moduleId = style.dataset.pluginCss ?? ''
-    if (moduleId.startsWith(NATIVE_CSS_PREFIX) || moduleId === '@deepseek-ai/dsh-client-locale/LanguageRow.module.css')
-      return
-    for (const name of parseStyleSheet(style).classNames) names.add(name)
-  })
+  body.ownerDocument
+    .querySelectorAll<HTMLStyleElement>('style[data-plugin-css], style[data-plugin]')
+    .forEach((style) => {
+      const moduleId = style.dataset.pluginCss ?? style.dataset.plugin ?? ''
+      if (
+        moduleId.startsWith(NATIVE_CSS_PREFIX) ||
+        moduleId === '@deepseek-ai/dsh-client-locale/LanguageRow.module.css'
+      )
+        return
+      for (const name of parseStyleSheet(style).classNames) names.add(name)
+    })
   return names
+}
+
+// A desktop file tree or a plugin search field can precede the chat in DOM order.
+export function workspaceTree(body: HTMLElement, isForeign = createForeignUiGate(body)): HTMLElement | null {
+  const workspace = body.querySelector('[data-slot="sidebar.workspaces"]')
+  if (workspace) return workspace.querySelector('[role="tree"]')
+  if (body.querySelector('[data-slot="root"]')) return null
+  return Array.from(body.querySelectorAll<HTMLElement>('[role="tree"]')).find((tree) => !isForeign(tree)) ?? null
+}
+
+export function composerSelector(body: HTMLElement): string {
+  if (body.querySelector('[data-composer-input]')) return '[data-composer-input]'
+  const editor = ':is(textarea, [contenteditable="true"], input:not([type]))'
+  if (body.querySelector('[data-slot="root"]')) return `[data-slot="conversation.composer.bar"] ${editor}`
+  return `${editor}:not([role="dialog"] *, [role="search"] *)`
 }
 
 /** Resolve a CSS-modules export name to its hashed class. Cached per
@@ -133,11 +153,21 @@ export function createVisibility(body: HTMLElement, styleOf: StyleReader): Visib
     that load late are covered too. */
 export function createForeignUiGate(body: HTMLElement): ForeignUiGate {
   const foreignClasses = foreignClassNames(body)
+  // Some plugins (including Purge) render a local stylesheet inside their
+  // own view. Only treat the enclosing view as foreign, never shared classes
+  // such as .is-on that also occur outside that view.
+  const localRoots = new Set<HTMLElement>()
+  body.querySelectorAll<HTMLStyleElement>('style:not([data-plugin-css])').forEach((style) => {
+    const root = style.parentElement
+    if (root && Array.from(root.classList).some((name) => parseStyleSheet(style).classNames.has(name))) {
+      localRoots.add(root)
+    }
+  })
   const verdicts = new Map<HTMLElement, boolean>()
   const gate = (target: HTMLElement): boolean => {
     const cached = verdicts.get(target)
     if (cached !== undefined) return cached
-    let self = false
+    let self = localRoots.has(target) || target.matches('[data-skin-chrome], [data-dsh-easyrewrite]')
     for (const name of target.classList) {
       if (foreignClasses.has(name)) {
         self = true

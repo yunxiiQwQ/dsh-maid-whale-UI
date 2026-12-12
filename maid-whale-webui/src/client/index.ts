@@ -2,11 +2,11 @@ import type { Context } from '@deepseek-ai/cordis'
 import { MASCOT_ART, PAPER_BACKDROP_DARK, PAPER_BACKDROP_LIGHT, PAPER_GRAIN } from './art.ts'
 import { ILLUSTRATED_BACKGROUND, SIDEBAR_OCEAN_BACKGROUND } from './background-art.generated.ts'
 import { registerCompanionSettingsCard } from './companion-settings.ts'
-import { writeCompanionConfig } from './config-writes.ts'
+import { onCompanionEnabled, writeCompanionConfig } from './config-writes.ts'
 import css from './deepseek-workshop.module.css'
 import { createFrameController } from './frames.ts'
 import { createOrnamentController } from './ornaments.ts'
-import { cssModuleClass } from './scan.ts'
+import { cssModuleClass, workspaceTree } from './scan.ts'
 
 const BODY_ATTR = 'data-dsh-deepseek-workshop'
 const SKIN_TITLE = 'DeepSeek 云鲸纸面'
@@ -57,15 +57,18 @@ export function apply(ctx: Context): void {
     sidebarSurface = undefined
   }
   const findSidebarSurface = (): HTMLElement | undefined => {
-    const tree = body.querySelector<HTMLElement>('[role="tree"]')
+    const sidebar = body.querySelector<HTMLElement>('[data-slot="sidebar"]')
+    if (sidebar?.parentElement) return sidebar.parentElement
+    const tree = workspaceTree(body)
     if (!tree) return undefined
     const treeBounds = tree.getBoundingClientRect()
+    if (!treeBounds.width) return undefined
     const maximumSidebarWidth = Math.max(480, treeBounds.width * 1.75)
     let candidate = tree
     for (let parent = tree.parentElement; parent && parent !== body; parent = parent.parentElement) {
       const bounds = parent.getBoundingClientRect()
       if (bounds.width <= 0) continue
-      if (treeBounds.width > 0 && bounds.width > maximumSidebarWidth) break
+      if (bounds.width > maximumSidebarWidth || parent.querySelector('main, [role="main"]')) break
       candidate = parent
     }
     return candidate
@@ -94,25 +97,26 @@ export function apply(ctx: Context): void {
   petToggleIcon.setAttribute('aria-hidden', 'true')
   petToggle.append(petToggleIcon)
   let petEnabled = true
-  let petPatchSeq = 0
+  let petStateChanged = false
   const syncPetToggle = (): void => {
     petToggle.dataset.petOn = petEnabled ? 'on' : 'off'
     petToggle.setAttribute('aria-pressed', String(petEnabled))
     petToggle.title = petEnabled ? '鲸鱼桌宠：开（点击关闭）' : '鲸鱼桌宠：关（点击开启）'
   }
-  const patchPetEnabled = async (next: boolean): Promise<void> => {
-    const seq = ++petPatchSeq
-    petEnabled = next
+  const stopEnabledSync = onCompanionEnabled((enabled) => {
+    petStateChanged = true
+    petEnabled = enabled
     syncPetToggle()
+  })
+  const patchPetEnabled = async (next: boolean): Promise<void> => {
+    petToggle.disabled = true
     try {
-      const config = (await writeCompanionConfig({ enabled: next })) as { enabled?: boolean }
-      if (seq === petPatchSeq) {
-        petEnabled = config.enabled !== false
-      }
+      await writeCompanionConfig({ enabled: next })
     } catch {
-      // Host unreachable: keep the optimistic state; the next click retries.
+      petToggle.title = '鲸鱼桌宠切换失败，点击重试'
+    } finally {
+      petToggle.disabled = false
     }
-    if (seq === petPatchSeq) syncPetToggle()
   }
   petToggle.addEventListener('click', () => {
     void patchPetEnabled(!petEnabled)
@@ -124,24 +128,9 @@ export function apply(ctx: Context): void {
       'triggerRow',
     )
     const footer = footerClass ? body.querySelector<HTMLElement>(`.${footerClass}`) : null
-    const footerBounds = footer?.getBoundingClientRect()
-    if (footer && footerBounds && footerBounds.width > 0 && footerBounds.height > 0) {
-      if (petToggle.parentElement !== footer) footer.append(petToggle)
-      petToggle.setAttribute('data-pet-docked', '')
-      petToggle.style.removeProperty('left')
-      petToggle.style.removeProperty('right')
-      return
-    }
-    if (petToggle.parentElement !== body) body.append(petToggle)
-    petToggle.removeAttribute('data-pet-docked')
-    const bounds = sidebarSurface?.getBoundingClientRect()
-    if (bounds && bounds.width > 0 && bounds.height > 0) {
-      petToggle.style.left = `${Math.round(bounds.right - 54)}px`
-      petToggle.style.right = 'auto'
-    } else {
-      petToggle.style.left = 'auto'
-      petToggle.style.right = 'max(16px, env(safe-area-inset-right))'
-    }
+    const parent = footer ?? body
+    if (petToggle.parentElement !== parent) parent.append(petToggle)
+    petToggle.toggleAttribute('data-pet-docked', !!footer)
   }
   syncPetToggle()
   body.append(petToggle)
@@ -150,15 +139,15 @@ export function apply(ctx: Context): void {
     void fetch('/plugins/maid-whale-webui/config', { cache: 'no-store' })
       .then((response) => (response.ok ? response.json() : null))
       .then((config: { enabled?: boolean } | null) => {
-        if (!config) return
+        if (!config || petStateChanged) return
         petEnabled = config.enabled !== false
         syncPetToggle()
       })
       .catch(() => {})
   }
 
-  const ornaments = createOrnamentController(body, { wide: media?.matches ?? true })
   const frames = createFrameController(body)
+  const ornaments = createOrnamentController(body, { wide: media?.matches ?? true })
   const setBackdrop = (): void => {
     const dark = body.hasAttribute('data-ds-dark-theme')
     const mode = dark ? 'dark' : 'light'
@@ -174,8 +163,8 @@ export function apply(ctx: Context): void {
     body.style.setProperty('background-size', '192px 192px, cover, cover, cover, cover, cover')
     body.style.setProperty('background-attachment', 'fixed')
     body.style.setProperty('background-repeat', 'repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat')
-    ornaments.setMode(mode)
     frames.setMode(mode)
+    ornaments.setMode(mode)
   }
 
   const syncViewport = (): void => {
@@ -227,6 +216,7 @@ export function apply(ctx: Context): void {
       media?.removeEventListener('change', syncViewport)
       window.removeEventListener('resize', scheduleChrome)
       clearSidebarSurface()
+      stopEnabledSync()
       body.removeAttribute(BODY_ATTR)
       document.querySelector('link[data-deepseek-workshop-icon]')?.remove()
       petToggle.remove()

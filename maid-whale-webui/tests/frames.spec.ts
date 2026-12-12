@@ -443,6 +443,27 @@ describe('frame controller', () => {
     expect(market.querySelectorAll('[data-dsh-control-row]')).toHaveLength(0)
   })
 
+  it('leaves inline plugin panels and file trees alone and frames the desktop composer', () => {
+    document.body.innerHTML = `
+      <div data-slot="root">
+        <div class="dshpp-page">
+          <style>.dshpp-page { display: block } .is-on { border: 1px solid }</style>
+          <button role="switch" class="is-on"></button>
+        </div>
+        <div role="tree"><div role="treeitem" aria-selected="true">file</div></div>
+        <input placeholder="Search">
+        <div data-composer-input contenteditable="true"></div>
+        <button class="is-on">Host</button>
+      </div>
+    `
+    controller = createFrameController(document.body)
+    expect(
+      document.querySelector('.dshpp-page [data-dsh-frame], [role="treeitem"][data-dsh-frame], input[data-dsh-frame]'),
+    ).toBeNull()
+    expect(document.querySelector('[data-composer-input]')?.getAttribute('data-dsh-frame')).toBe('composer')
+    expect(document.querySelector('[data-slot="root"] > button')?.getAttribute('data-dsh-frame')).toBe('control')
+  })
+
   it('never adopts plugin search fields as the composer', () => {
     fixture()
     const pluginRoot = mountForeignPluginCss()

@@ -21,4 +21,21 @@ export function createConfigWriteQueue(endpoint: string, fetcher?: typeof fetch)
   }
 }
 
-export const writeCompanionConfig = createConfigWriteQueue('/plugins/maid-whale-webui/config')
+const enqueue = createConfigWriteQueue('/plugins/maid-whale-webui/config')
+const enabledListeners = new Set<(enabled: boolean) => void>()
+
+// The sidebar toggle and settings card can be visible at the same time.
+export function onCompanionEnabled(listener: (enabled: boolean) => void) {
+  enabledListeners.add(listener)
+  return () => {
+    enabledListeners.delete(listener)
+  }
+}
+
+export async function writeCompanionConfig(patch: CompanionConfigPatch) {
+  const config = await enqueue(patch)
+  if ('enabled' in patch && typeof config.enabled === 'boolean') {
+    for (const listener of enabledListeners) listener(config.enabled)
+  }
+  return config
+}

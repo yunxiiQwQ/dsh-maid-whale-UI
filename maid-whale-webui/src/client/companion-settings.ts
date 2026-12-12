@@ -9,10 +9,11 @@
 import type { Context } from '@deepseek-ai/cordis'
 import * as React from 'react'
 import type * as ReactTypes from 'react'
-import { writeCompanionConfig } from './config-writes.ts'
+import { onCompanionEnabled, writeCompanionConfig } from './config-writes.ts'
 
 const CONFIG_ENDPOINT = '/plugins/maid-whale-webui/config'
 const SLOT_NAME = 'settings.plugin.item'
+const DETAIL_SLOT = 'plugins.detail.section'
 // Keyed settings cards are dispatched by the Host settings namespace. Keep
 // this value identical to settings.register(...) in src/index.ts.
 const SLOT_KEY = 'maid-whale-webui'
@@ -30,15 +31,34 @@ interface CompanionConfig {
 
 const cardStyle = {
   listStyle: 'none',
-  border: '1px solid var(--border-color, #d8d8d8)',
-  borderRadius: 12,
-  padding: 16,
-  background: 'var(--surface-color, transparent)',
+  border: '1px solid var(--dsw-alias-border-l2)',
+  borderRadius: '16px 19px 15px 18px',
+  padding: 'clamp(12px, 3vw, 20px)',
+  background: 'var(--dsw-alias-bg-layer-1)',
+  color: 'var(--dsw-alias-label-primary)',
+  accentColor: 'var(--dsw-static-blue-600)',
+  boxShadow: 'var(--dsw-paper-shadow)',
+  minWidth: 0,
+  gridTemplateColumns: 'minmax(0, 1fr)',
   display: 'grid',
   gap: 14,
 } as const
-const rowStyle = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 20 } as const
-const selectStyle = { minWidth: 120, padding: '6px 10px', borderRadius: 8 } as const
+const rowStyle = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  gap: '8px 16px',
+} as const
+const selectStyle = {
+  minWidth: 120,
+  maxWidth: '100%',
+  padding: '6px 10px',
+  borderRadius: 8,
+  border: '1px solid var(--dsw-alias-border-l2)',
+  color: 'inherit',
+  background: 'var(--dsw-specific-selector)',
+} as const
 const BUBBLE_STATE_OPTIONS = [
   ['IDLE', '空闲'],
   ['THINKING', '思考中'],
@@ -49,10 +69,12 @@ const BUBBLE_STATE_OPTIONS = [
 ] as const
 const bubbleGridStyle = {
   display: 'grid',
-  gridTemplateColumns: 'repeat(3, auto)',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(74px, 1fr))',
+  flex: '1 1 270px',
+  minWidth: 0,
   gap: '6px 14px',
   padding: '10px 12px',
-  border: '1px solid var(--border-color, #d8d8d8)',
+  border: '1px solid var(--dsw-alias-border-l2)',
   borderRadius: 8,
 } as const
 
@@ -62,16 +84,17 @@ function createCardModule(React: typeof ReactTypes) {
   interface FieldProps {
     label: string
     hint: string
+    group?: boolean
     children?: ReactTypes.ReactNode
   }
 
-  function Field({ label, hint, children }: FieldProps) {
+  function Field({ label, hint, group, children }: FieldProps) {
     return h(
-      'label',
+      group ? 'div' : 'label',
       { style: rowStyle },
       h(
         'span',
-        null,
+        { style: { flex: '1 1 160px', minWidth: 0 } },
         h('span', { style: { display: 'block', fontWeight: 600 } }, label),
         h('small', { style: { display: 'block', opacity: 0.65, marginTop: 3 } }, hint),
       ),
@@ -112,13 +135,14 @@ function createCardModule(React: typeof ReactTypes) {
     )
   }
 
-  function CompanionCard(): ReactTypes.ReactElement {
+  function CompanionCard({ detail }: { detail?: boolean }): ReactTypes.ReactElement {
     const [status, setStatus] = React.useState<'loading' | 'ready' | 'unavailable'>('loading')
     const [value, setValue] = React.useState<CompanionConfig>({})
     const [busy, setBusy] = React.useState(false)
     const patchSeq = React.useRef(0)
     const sliderTimers = React.useRef(new Map<string, ReturnType<typeof setTimeout>>())
     const writable = status === 'ready'
+    React.useEffect(() => onCompanionEnabled((enabled) => setValue((prev) => ({ ...prev, enabled }))), [])
     React.useEffect(() => {
       let active = true
       fetch(CONFIG_ENDPOINT, { cache: 'no-store' })
@@ -173,7 +197,7 @@ function createCardModule(React: typeof ReactTypes) {
       sliderTimers.current.set(field, timer)
     }
     return h(
-      'li',
+      detail ? 'section' : 'li',
       {
         style: cardStyle,
         'data-testid': 'maid-whale-companion-settings',
@@ -188,7 +212,7 @@ function createCardModule(React: typeof ReactTypes) {
         h(
           'p',
           { style: { margin: '5px 0 0', opacity: 0.72 } },
-          '入口和状态属于 DSH，鲸鲸始终显示在 Windows 桌面最上层；DSH 最小化时也会继续陪伴。',
+          '鲸鲸会显示在 Windows 桌面最上层，最小化 DSH 后也会继续陪伴。',
         ),
       ),
       status === 'unavailable'
@@ -287,7 +311,7 @@ function createCardModule(React: typeof ReactTypes) {
               (value.bubbleMode ?? 'always') === 'custom'
                 ? h(
                     Field,
-                    { label: '自定义显示状态', hint: '勾选后，只有这些状态出现时才会显示气泡。' },
+                    { label: '自定义显示状态', hint: '勾选后，只有这些状态出现时才会显示气泡。', group: true },
                     h(BubbleStatePicker, {
                       value: value.bubbleStates ?? ['SUCCESS', 'ERROR', 'WAITING'],
                       disabled: !writable,
@@ -316,28 +340,37 @@ function createCardModule(React: typeof ReactTypes) {
 
 interface SlotsContext {
   slots?: {
-    register?: (options: Record<string, unknown>, component: () => ReactTypes.ReactElement) => unknown
+    register?: (options: Record<string, unknown>, component: ReactTypes.ComponentType<DetailProps>) => unknown
     inject?: (slot: string, callback: () => void) => unknown
   }
+}
+
+interface DetailProps {
+  subject: { kind: string; pkg?: { name: string } }
 }
 
 /** Register the companion settings card; react and slot failures stay local to this card. */
 export function registerCompanionSettingsCard(ctx: Context): void {
   const slotsCtx = ctx as unknown as SlotsContext
   const { CompanionCard } = createCardModule(React)
-  const registerCard = () => {
+  // Desktop 0.2 exposes bundle details as a shared list. Older hosts
+  // dispatch the settings card by its configuration namespace.
+  for (const name of [DETAIL_SLOT, SLOT_NAME]) {
     try {
-      slotsCtx.slots?.register?.(
-        { name: SLOT_NAME, key: SLOT_KEY, id: SLOT_KEY, order: 30, inject: () => ({}) },
-        CompanionCard,
-      )
+      slotsCtx.slots?.inject?.(name, () => {
+        if (name === DETAIL_SLOT) {
+          return slotsCtx.slots?.register?.({ name, id: SLOT_KEY, order: 30 }, ({ subject }) =>
+            subject.kind === 'bundle' && subject.pkg?.name.endsWith('/dsh-client-ui-skin-maid-whale-webui')
+              ? React.createElement(CompanionCard, { detail: true })
+              : null,
+          )
+        }
+        return slotsCtx.slots?.register?.({ name, key: SLOT_KEY, id: SLOT_KEY, order: 30, inject: () => ({}) }, () =>
+          React.createElement(CompanionCard),
+        )
+      })
     } catch (error) {
-      console.error('[maid-whale-webui] failed to register companion settings card:', error)
+      console.error('[maid-whale-webui] failed to register settings slot:', name, error)
     }
-  }
-  try {
-    slotsCtx.slots?.inject?.(SLOT_NAME, registerCard)
-  } catch (error) {
-    console.error('[maid-whale-webui] failed to inject settings slot:', error)
   }
 }

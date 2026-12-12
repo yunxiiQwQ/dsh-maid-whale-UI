@@ -56,8 +56,8 @@ body[data-dsh-deepseek-workshop] {
   --dsw-alias-brand-text: #315d78;
   --dsw-alias-label-primary: #243746;
   --dsw-alias-label-secondary: #486170;
-  --dsw-alias-label-tertiary: #718692;
-  --dsw-alias-label-caption: #718692;
+  --dsw-alias-label-tertiary: #536c79;
+  --dsw-alias-label-caption: #536c79;
   --dsw-alias-label-dimmed: #a0adb1;
   --dsw-alias-border-l1: rgba(72, 112, 132, 0.14);
   --dsw-alias-border-l2: rgba(72, 112, 132, 0.22);
@@ -89,40 +89,30 @@ body[data-dsh-deepseek-workshop] {
   --dsw-specific-app-shell: rgba(255, 254, 249, 0.2);
 }
 
-body[data-dsh-deepseek-workshop] [id='root'] {
+body[data-dsh-deepseek-workshop] > [id='root'] {
   background: transparent;
 }
 
-/* The app shell paints an opaque full-viewport *_frame layer that would hide
-   the illustrated paper backdrop; keep it translucent so both background
-   artworks show through (CSS-modules suffix selector, same convention as the
-   composer's *_hlToken spans). */
-body[data-dsh-deepseek-workshop] [class$='_frame'] {
+body[data-dsh-deepseek-workshop] [data-slot='root'] > [class$='_frame'] {
   background-color: var(--dsw-specific-app-shell);
 }
 
-body[data-dsh-deepseek-workshop] :is(code, pre, kbd, samp) {
+body[data-dsh-deepseek-workshop] [data-dsh-message-role] :is(code, pre, kbd, samp) {
   font-family: 'Cascadia Code', 'JetBrains Mono', Consolas, monospace;
 }
 
-body[data-dsh-deepseek-workshop]:not([data-ds-dark-theme]) [data-slot='conversation.view'] {
-  --dsw-alias-label-primary: #000;
-  --dsw-alias-label-secondary: #000;
-  --dsw-alias-label-tertiary: #000;
-}
-
-body[data-dsh-deepseek-workshop]:not([data-ds-dark-theme]) [data-slot='conversation.view'] :is(p, li),
-body[data-dsh-deepseek-workshop]:not([data-ds-dark-theme]) [data-disclosure-row] [class$='_summary'],
-body[data-dsh-deepseek-workshop]:not([data-ds-dark-theme]) [data-disclosure-row] [class$='_summaryText'] {
-  font-weight: 600;
-}
-
-body[data-dsh-deepseek-workshop] [data-slot='conversation.view'] table :is(th, td) {
-  padding: 12px 16px;
-}
-
-body[data-dsh-deepseek-workshop] [data-slot='conversation.view'] a {
+body[data-dsh-deepseek-workshop] [data-dsh-message-role] a {
   color: var(--dsw-alias-brand-text);
+}
+
+body[data-dsh-deepseek-workshop] [data-dsh-message-role] :is(pre, table) {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+body[data-dsh-deepseek-workshop] [data-dsh-message-role] table :is(th, td) {
+  padding: 8px 10px;
+  overflow-wrap: anywhere;
 }
 
 body[data-dsh-deepseek-workshop][data-ds-dark-theme] {
@@ -178,8 +168,8 @@ body[data-dsh-deepseek-workshop][data-ds-dark-theme] {
   --dsw-alias-brand-text: #b9d9ea;
   --dsw-alias-label-primary: #e4edf2;
   --dsw-alias-label-secondary: #b9c8d2;
-  --dsw-alias-label-tertiary: #8fa4b2;
-  --dsw-alias-label-caption: #8fa4b2;
+  --dsw-alias-label-tertiary: #acc3d2;
+  --dsw-alias-label-caption: #acc3d2;
   --dsw-alias-label-dimmed: #607487;
   --dsw-alias-border-l1: rgba(167, 199, 216, 0.12);
   --dsw-alias-border-l2: rgba(167, 199, 216, 0.18);
@@ -211,10 +201,6 @@ body[data-dsh-deepseek-workshop][data-ds-dark-theme] {
   --dsw-specific-app-shell: rgba(37, 55, 70, 0.16);
 }
 
-body[data-dsh-deepseek-workshop] [role='tree'] {
-  padding: 5px;
-}
-
 body[data-dsh-deepseek-workshop] [data-dsh-sidebar-surface] {
   background-image:
     var(--dsw-paper-grain), linear-gradient(rgba(245, 246, 236, 0.62), rgba(239, 244, 237, 0.58)),
@@ -236,108 +222,43 @@ body[data-dsh-deepseek-workshop][data-ds-dark-theme] [data-dsh-sidebar-surface] 
     var(--dsw-sidebar-ocean-background);
 }
 
-body[data-dsh-deepseek-workshop] [role='treeitem'] {
-  border: 2px solid transparent;
-  border-radius: 13px 16px 12px 15px;
-  transition:
-    color 140ms ease,
-    background-color 140ms ease,
-    border-color 140ms ease;
-}
-
-body[data-dsh-deepseek-workshop] [role='treeitem']:hover {
+body[data-dsh-deepseek-workshop] [data-slot='sidebar.workspaces'] [role='treeitem']:hover {
   background-color: var(--dsw-specific-sidebar-nav-item-hover);
 }
 
-body[data-dsh-deepseek-workshop] [role='treeitem'][aria-selected='true'] {
-  padding-inline-end: 28px;
-  border-color: var(--dsw-alias-border-l1);
+body[data-dsh-deepseek-workshop] [role='treeitem'][aria-selected='true'][data-dsh-frame='selected-nav'] {
+  border-radius: 13px 16px 12px 15px;
   background-color: var(--dsw-specific-sidebar-nav-item-active);
-  box-shadow:
-    inset 3px 0 0 var(--dsw-specific-sidebar-nav-item-active-accent),
-    0 4px 12px rgba(49, 93, 120, 0.07);
+  box-shadow: inset 3px 0 0 var(--dsw-specific-sidebar-nav-item-active-accent);
   color: var(--dsw-alias-brand-text);
-  font-weight: 650;
+  font-weight: 600;
 }
 
-body[data-dsh-deepseek-workshop] :is(textarea, [contenteditable='true'], input:not([type])) {
-  border: 2px solid var(--dsw-alias-border-l2);
-  border-radius: 20px 23px 19px 22px;
-  outline: none;
-  background-color: var(--dsw-specific-input-major);
-  box-shadow:
-    0 10px 26px rgba(49, 93, 120, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.32);
-  color: var(--dsw-alias-label-primary);
-  transition:
-    border-color 150ms ease,
-    box-shadow 150ms ease,
-    transform 150ms ease;
+body[data-dsh-deepseek-workshop] [data-dsh-ornament-target='bow']:not(:hover, :focus-within) {
+  padding-inline-end: 32px;
 }
 
-body[data-dsh-deepseek-workshop] :is(textarea, [contenteditable='true'], input:not([type])):focus {
-  border-color: var(--dsw-static-blue-400);
-  box-shadow:
-    0 12px 30px rgba(49, 93, 120, 0.13),
-    0 0 0 3px rgba(90, 167, 216, 0.1);
-  transform: translateY(-1px);
-}
-
-body[data-dsh-deepseek-workshop] [role='dialog'] {
-  border: 2px solid var(--dsw-alias-border-l2);
+body[data-dsh-deepseek-workshop] [role='dialog'][data-dsh-frame='dialog'] {
   border-radius: 24px 27px 22px 25px;
-  background-color: var(--dsw-alias-bg-overlay);
-  box-shadow:
-    0 24px 72px rgba(36, 55, 70, 0.2),
-    0 3px 0 rgba(90, 167, 216, 0.07);
 }
 
-body[data-dsh-deepseek-workshop] [role='menu'] {
-  border: 2px solid var(--dsw-alias-border-l2);
+body[data-dsh-deepseek-workshop] [role='menu'][data-dsh-frame='menu'],
+body[data-dsh-deepseek-workshop] [role='listbox'][data-dsh-frame='menu'] {
   border-radius: 15px 18px 14px 17px;
-  background-color: var(--dsw-specific-menu);
-  box-shadow: 0 16px 38px rgba(36, 55, 70, 0.16);
 }
 
-body[data-dsh-deepseek-workshop] :is([role='listbox'], [role='combobox']) {
-  border-color: var(--dsw-alias-border-l2);
-  border-radius: 13px 15px 12px 14px;
-  background-color: var(--dsw-specific-selector);
-}
-
-body[data-dsh-deepseek-workshop] button {
+body[data-dsh-deepseek-workshop] button[data-dsh-frame='primary-button'] {
   border-radius: 12px 14px 11px 13px;
-  transition:
-    color 130ms ease,
-    background-color 130ms ease,
-    border-color 130ms ease,
-    transform 130ms ease;
-}
-
-body[data-dsh-deepseek-workshop] button:hover:not(:disabled) {
-  transform: translateY(-1px);
-}
-
-body[data-dsh-deepseek-workshop] [role='dialog'][data-dsh-frame='dialog'] > nav button {
-  transition: none;
-}
-
-body[data-dsh-deepseek-workshop] [role='dialog'][data-dsh-frame='dialog'] > nav button:hover:not(:disabled) {
-  transform: none;
-}
-
-body[data-dsh-deepseek-workshop] :is(button[type='submit'], button[data-variant='primary']) {
-  border-color: transparent;
   background-color: var(--dsw-alias-button-primary-fill);
   color: var(--dsw-alias-brand-primary-invert);
   box-shadow: 0 6px 16px rgba(49, 93, 120, 0.16);
 }
 
-body[data-dsh-deepseek-workshop] :is(button[type='submit'], button[data-variant='primary']):hover:not(:disabled) {
+body[data-dsh-deepseek-workshop] button[data-dsh-frame='primary-button']:hover:not(:disabled) {
   background-color: var(--dsw-alias-button-primary-hover);
 }
 
-body[data-dsh-deepseek-workshop] :is(main, [role='main']) :is(h1, h2) {
+body[data-dsh-deepseek-workshop] [data-dsh-message-role] :is(h1, h2) {
   color: var(--dsw-alias-label-primary);
   font-family: 'LXGW WenKai Screen', 'STKaiti', 'Microsoft YaHei UI', sans-serif;
   font-weight: 650;
@@ -356,7 +277,6 @@ body[data-dsh-deepseek-workshop] [data-dsh-frame] {
 }
 
 body[data-dsh-deepseek-workshop] [data-dsh-frame='selected-nav'] {
-  margin-block: 6px;
   border-image-source: var(--dsw-frame-selected-nav);
   border-image-width: 10px;
   border-image-outset: 0;
@@ -433,7 +353,8 @@ body[data-dsh-deepseek-workshop] [data-dsh-frame='composer-shell'] [data-compose
 }
 
 body[data-dsh-deepseek-workshop] [data-dsh-frame='composer-shell'] {
-  padding: 14px 6px 8px;
+  min-width: 0;
+  padding: 14px 6px 4px;
   margin-block: 4px;
   border-width: 1px;
   border-color: transparent;
@@ -448,6 +369,8 @@ body[data-dsh-deepseek-workshop] [data-dsh-frame='composer-shell'] {
 
 body[data-dsh-deepseek-workshop] [data-dsh-frame='dialog'] {
   padding: 8px;
+  max-width: min(100%, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
   border-image-source: var(--dsw-frame-dialog);
   border-image-width: 14px;
   border-image-outset: 0;
@@ -464,7 +387,9 @@ body[data-dsh-deepseek-workshop] [data-dsh-frame='menu'] {
 }
 
 body[data-dsh-deepseek-workshop] :is([role='menu'], [role='listbox'])[data-dsh-frame='menu'] {
+  max-width: calc(100vw - 16px);
   padding: 8px;
+  overflow-wrap: anywhere;
 }
 
 body[data-dsh-deepseek-workshop] [data-dsh-frame='panel'] {
@@ -476,8 +401,9 @@ body[data-dsh-deepseek-workshop] [data-dsh-frame='panel'] {
   border-radius: 19px 22px 18px 21px;
   background-color: var(--dsw-alias-bg-layer-1);
   box-shadow: var(--dsw-paper-shadow);
-  padding-block: 14px !important;
-  padding-inline: 24px !important;
+  min-width: 0;
+  padding-block: 14px;
+  padding-inline: clamp(12px, 2vw, 24px);
 }
 
 body[data-dsh-deepseek-workshop] [data-dsh-frame='primary-button'] {
@@ -494,19 +420,39 @@ body[data-dsh-deepseek-workshop] [data-dsh-frame='control'] {
   border-image-outset: 0;
 }
 
-/* The workspace border identifies the paper surface. Keep this shorthand
-   before the surface rule, since it resets border-image during CSS bundling. */
-body[data-dsh-deepseek-workshop] [data-slot='sidebar.workspaces'] > * {
+/* Keep the workspace frame inside the scrolling column. */
+body[data-dsh-deepseek-workshop] [data-slot='sidebar.workspaces'] > :where([class$='_root']) {
   box-sizing: border-box;
-  border: 2px solid transparent;
-  margin: 6px 14px 14px 2px;
-  padding: 12px 14px;
+  border-width: 2px;
+  border-style: solid;
+  border-color: transparent;
+  margin: 6px 10px 10px 2px;
+  padding: 8px;
+  min-width: 0;
+  max-height: calc(100cqh - 16px);
+}
+
+/* The native search height is the whole scroll region, including the app
+   links above it. Give search only the remaining row and scroll its list. */
+body[data-dsh-deepseek-workshop]
+[class$='_scrollArea']:has([data-slot='sidebar.workspaces'] [class$='_searchExpanded']) {
+  grid-template-rows: 8px max-content 2px minmax(0, 1fr);
+}
+
+body[data-dsh-deepseek-workshop]
+  [class$='_regionArea']:has([data-slot='sidebar.workspaces'] [class$='_searchExpanded']) {
+  min-height: 0;
+}
+
+body[data-dsh-deepseek-workshop] [data-slot='sidebar.workspaces'] > [class$='_root']:has([class$='_searchExpanded']) {
+  height: calc(100% - 16px);
 }
 
 /* The host list extends into the sidebar gutter; stop it at the paper's
    content edge so selected rows retain room inside the workspace frame. */
 body[data-dsh-deepseek-workshop] [data-slot='sidebar.workspaces'] [class$='_listArea'] {
-  margin-right: 0;
+  margin-inline: 0;
+  padding-inline: 0;
 }
 
 body[data-dsh-deepseek-workshop] [data-dsh-frame='surface'] {
@@ -526,34 +472,45 @@ body[data-dsh-deepseek-workshop] [data-slot='conversation.session.header'] > [da
   border-image-width: 7px;
 }
 
-body[data-dsh-deepseek-workshop] [data-slot='sidebar.settings'] [role='dialog'][data-dsh-frame='dialog'] {
-  border-image-outset: 0;
+/* Keep host button metrics and switch thumbs intact in dense toolbars. */
+body[data-dsh-deepseek-workshop] [data-dsh-frame='control'],
+body[data-dsh-deepseek-workshop] [data-dsh-frame='surface'] {
+  border-width: 1px;
 }
 
-body[data-dsh-deepseek-workshop] [data-slot='sidebar.settings'] [data-dsh-frame='surface'] {
-  border-image-outset: 0;
+body[data-dsh-deepseek-workshop] [data-dsh-frame='control'][role='switch'] {
+  border: none;
+  box-shadow: inset 0 0 0 1px var(--dsw-alias-border-l2);
 }
 
-body[data-dsh-deepseek-workshop] [data-slot='sidebar.settings'] [data-dsh-frame='control'] {
-  border-image-outset: 0;
+body[data-dsh-deepseek-workshop] [data-dsh-frame='panel']:has(> pre),
+body[data-dsh-deepseek-workshop] [data-dsh-frame='message'] [data-dsh-frame='panel'] {
+  max-width: 100%;
+  padding: 8px;
+  overflow-x: auto;
 }
 
-body[data-dsh-deepseek-workshop] [data-slot='sidebar.settings'] [data-dsh-control-row] {
-  gap: 16px !important;
-  padding-inline: 10px !important;
+body[data-dsh-deepseek-workshop] [data-testid='task-manager-page'],
+body[data-dsh-deepseek-workshop]
+  [data-slot='main']
+  > section:has([data-plugin-detail], [data-plugin-item-detail], [data-plugin-config]),
+body[data-dsh-deepseek-workshop] [data-slot='main'] > section:has([data-plugin-header-part]) {
+  --dsw-alias-bg-base: var(--dsw-alias-bg-layer-1);
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 68%, transparent);
 }
 
-body[data-dsh-deepseek-workshop] [data-slot='sidebar.settings'] [data-dsh-control-row] > [data-dsh-frame='control'] {
-  flex-basis: auto !important;
-  min-width: min-content !important;
+body[data-dsh-deepseek-workshop] [data-plugin-detail] {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-body[data-dsh-deepseek-workshop] [data-slot='sidebar.settings'] [data-dsh-frame='surface'] > :first-child {
-  padding-inline-start: 16px !important;
+body[data-dsh-deepseek-workshop] [data-skin-chrome='companion-card'] input[type='range'] {
+  min-width: 0;
+  max-width: 100%;
 }
 
-body[data-dsh-deepseek-workshop] [data-slot='sidebar.settings'] [data-dsh-frame='surface']:has(> span > button) {
-  padding-inline-end: 16px !important;
+body[data-dsh-deepseek-workshop] [data-slot='main'] [data-dsh-frame='panel'] {
+  background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 90%, transparent);
 }
 
 /* Nine-grid seam between the workspace sidebar and the conversation column:
@@ -576,57 +533,25 @@ body[data-dsh-deepseek-workshop] [data-dsh-sidebar-surface]::after {
   pointer-events: none;
 }
 
-body[data-dsh-deepseek-workshop] [data-settings-section][data-dsh-frame='panel'],
-body[data-dsh-deepseek-workshop] [role='dialog'] [data-dsh-frame='panel'] {
-  padding-block: 14px;
-  padding-inline: 16px;
-}
-
-/* Settings rows keep room between their content and the dialog edge. */
-body[data-dsh-deepseek-workshop] [role='dialog'] [data-slot='settings.general.item'] > [data-dsh-frame='surface'] {
-  margin-block-end: 16px;
-  padding-inline: 14px;
+body[data-dsh-deepseek-workshop] [data-shortcut-modal='settings'][data-dsh-frame='dialog'] > nav button {
+  transition: none;
 }
 
 body[data-dsh-deepseek-workshop]
-  [role='dialog']
-  [data-slot='settings.general.item']:first-of-type
-  > [data-dsh-frame='surface'] {
-  margin-block-start: 10px;
+  [data-shortcut-modal='settings']
+  [data-slot='settings.general.item']
+  :is([class$='_selector'], [class$='_stepper'], [class$='_themeCube'], [class$='_button']) {
+  background-color: var(--dsw-specific-selector);
+  box-shadow: inset 0 0 0 1px var(--dsw-alias-border-l2);
 }
 
-body[data-dsh-deepseek-workshop] [role='dialog'] [data-slot='settings.general.item'] [data-dsh-control-row] {
-  gap: 12px;
-}
-
-/* A framed switch grows one step so its 16px thumb clears the 2px frame plus
-   the 2px track padding on both ends; the checked-state 16px translate stays
-   symmetric inside the widened track. */
-body[data-dsh-deepseek-workshop] [data-dsh-frame='control'][role='switch'] {
-  width: 40px;
-  height: 24px;
-}
-
-/* Keep the drawn frame on the sidebar shell and the selected conversation. */
-body[data-dsh-deepseek-workshop] [role='treeitem']:not([aria-selected='true'])[data-dsh-frame],
 body[data-dsh-deepseek-workshop]
-  [role='treeitem']:not([aria-selected='true'])
-  [data-dsh-frame]:not([data-dsh-frame='selected-nav']) {
-  border-image-source: none;
-  border-color: transparent;
-}
-
-/* Settings rows use quiet dividers; the dialog remains the decorative frame. */
-body[data-dsh-deepseek-workshop] [role='dialog'] [data-slot='settings.general.item'] > [data-dsh-frame='surface'] {
-  border: 0;
-  border-bottom: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 0;
-}
-
-body[data-dsh-deepseek-workshop] [role='dialog'] [data-slot='settings.general.item'] [data-dsh-frame='control'] {
-  border-image-source: none;
-  border-color: var(--dsw-alias-border-l2);
-  border-radius: 8px;
+  [data-shortcut-modal='settings']
+  [data-slot='settings.general.item']
+  :is(button[aria-pressed='true'], [class$='_selected'], button:hover:not(:disabled)) {
+  background-color: var(--dsw-specific-sidebar-nav-item-active);
+  color: var(--dsw-alias-brand-text);
+  box-shadow: inset 0 0 0 1px var(--dsw-static-blue-400);
 }
 
 body[data-dsh-deepseek-workshop] [data-dsh-frame='message'] {
@@ -652,6 +577,7 @@ body[data-dsh-deepseek-workshop] [data-dsh-frame='message'][data-dsh-message-rol
   border-radius: 30px 34px 29px 33px;
   background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 88%, transparent);
   box-shadow: var(--dsw-paper-shadow);
+  max-width: 100%;
   margin-block: 5px 11px;
   padding: 18px 21px 20px;
 }
@@ -668,7 +594,7 @@ body[data-dsh-deepseek-workshop]
   [data-dsh-frame='menu'],
   [data-dsh-frame='panel'],
   [data-dsh-frame='message'],
-  [data-slot='sidebar.workspaces'] > *
+  [data-slot='sidebar.workspaces'] > [class$='_root']
 ) {
   background-image:
     var(--dsw-paper-grain), radial-gradient(ellipse at 2% 0%, var(--dsw-paper-wash), transparent 58%),
@@ -686,7 +612,7 @@ body[data-dsh-deepseek-workshop] [data-dsh-frame='composer-shell']:focus-within 
     var(--dsw-paper-shadow-raised);
 }
 
-body[data-dsh-deepseek-workshop] [data-slot='sidebar.workspaces'] > * {
+body[data-dsh-deepseek-workshop] [data-slot='sidebar.workspaces'] > [class$='_root'] {
   border-radius: 15px 19px 17px 14px;
   box-shadow:
     inset 1px 1px 0 var(--dsw-paper-highlight),
@@ -721,18 +647,18 @@ body[data-dsh-deepseek-workshop][data-ds-dark-theme] .ornament {
 }
 
 body[data-dsh-deepseek-workshop] .ornamentBow {
-  top: calc(var(--dsw-y) - 15px);
-  left: calc(var(--dsw-x) + var(--dsw-w) - 32px);
-  width: 38px;
-  height: 42px;
+  top: calc(var(--dsw-y) + var(--dsw-h) / 2 - 12px);
+  left: calc(var(--dsw-x) + var(--dsw-w) - 29px);
+  width: 24px;
+  height: 24px;
   transform: rotate(5deg) scaleX(-1);
 }
 
 body[data-dsh-deepseek-workshop] .ornamentWhaleTail {
-  top: calc(var(--dsw-y) - 11px);
+  top: calc(var(--dsw-y) + var(--dsw-h) / 2 - 15px);
   left: calc(var(--dsw-x) + var(--dsw-w) + 7px);
-  width: 48px;
-  height: 43px;
+  width: 34px;
+  height: 30px;
   transform: rotate(-3deg);
 }
 
@@ -743,12 +669,15 @@ body[data-dsh-deepseek-workshop] .ornamentApronCrest {
   height: 80px;
 }
 
-body[data-dsh-deepseek-workshop] .ornamentLayer:has(.ornamentApronCrest) {
+body[data-dsh-deepseek-workshop] .ornamentLayer:has(:is(.ornamentApronCrest, .ornamentHeadbandCorner):not([hidden])) {
   z-index: 1001;
 }
 
-body[data-dsh-deepseek-workshop] .ornamentLayer:has(.ornamentApronCrest) .ornament:not(.ornamentApronCrest) {
-  visibility: hidden;
+body[data-dsh-deepseek-workshop] .ornament[hidden],
+body[data-dsh-deepseek-workshop]:has([data-dsh-ornament-target='bow']:is(:hover, :focus-within)) .ornamentBow,
+body[data-dsh-deepseek-workshop]:has([role='dialog']) .ornament:not(.ornamentApronCrest, .ornamentHeadbandCorner),
+body[data-dsh-deepseek-workshop]:has([role='menu'], [role='listbox']) .ornamentLayer {
+  display: none;
 }
 
 body[data-dsh-deepseek-workshop] .ornamentHairWave {
@@ -760,45 +689,38 @@ body[data-dsh-deepseek-workshop] .ornamentHairWave {
 }
 
 body[data-dsh-deepseek-workshop] .ornamentBubbles {
-  top: calc(var(--dsw-y) - 35px);
-  left: calc(var(--dsw-x) + var(--dsw-w) + 10px);
-  width: 48px;
-  height: 48px;
+  top: calc(var(--dsw-y) + 6px);
+  left: calc(var(--dsw-x) + var(--dsw-w) + 6px);
+  width: 42px;
+  height: 42px;
   transform: rotate(3deg);
 }
 
 body[data-dsh-deepseek-workshop] .ornamentHeadbandCorner {
-  top: max(4px, calc(var(--dsw-y) - 12px));
-  left: calc(var(--dsw-x) + var(--dsw-w) - 51px);
-  width: 70px;
-  height: 82px;
+  top: calc(var(--dsw-y) + var(--dsw-h) - 84px);
+  left: calc(var(--dsw-x) + 20px);
+  width: 56px;
+  height: 64px;
   transform: rotate(4deg);
 }
 
 body[data-dsh-deepseek-workshop] .ornamentRibbonTab {
-  top: calc(var(--dsw-y) - 40px);
-  left: calc(var(--dsw-x) + 8px);
-  width: 100px;
-  height: 46px;
+  top: calc(var(--dsw-y) + 4px);
+  left: calc(var(--dsw-x) - 82px);
+  width: 78px;
+  height: 36px;
   transform: rotate(-2deg);
 }
 
-/* The pet toggle joins the account/update row when it is visible. The fixed
-   position is only the fallback for hosts without a visible settings footer. */
+/* Never float a button over the composer or a plugin when the footer disappears. */
 body[data-dsh-deepseek-workshop] .petToggle {
-  position: fixed;
-  bottom: max(16px, env(safe-area-inset-bottom));
-  z-index: 8;
-  display: inline-flex;
+  display: none;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
   padding: 0;
   border: 2px solid var(--dsw-alias-border-l2);
   border-radius: 14px 17px 13px 16px;
   background-color: var(--dsw-alias-button-elevated-fill);
-  box-shadow: 0 8px 20px rgba(49, 93, 120, 0.16);
   cursor: pointer;
   opacity: 0.94;
   transition:
@@ -812,12 +734,11 @@ body[data-dsh-deepseek-workshop] .petToggle:hover {
 }
 
 body[data-dsh-deepseek-workshop] .petToggle[data-pet-docked] {
-  position: static;
+  display: inline-flex;
   flex: 0 0 40px;
   width: 40px;
   height: 40px;
   margin-inline-start: 4px;
-  box-shadow: none;
 }
 
 body[data-dsh-deepseek-workshop] [class$='_railRow']:has(> .petToggle[data-pet-docked]) {
@@ -891,8 +812,59 @@ body[data-dsh-deepseek-workshop] .petToggleImage {
     box-shadow: 0 7px 18px rgba(36, 55, 70, 0.09);
   }
 
-  body[data-dsh-deepseek-workshop] [data-dsh-message-role='assistant'] {
+  body[data-dsh-deepseek-workshop] [data-dsh-frame='message'][data-dsh-message-role='assistant'] {
     padding: 14px 15px 16px;
+  }
+}
+
+/* Desktop keeps the two-column settings grid even when its content column
+   becomes narrower than the selector. Put navigation on a scrollable row. */
+@media (max-width: 740px) {
+  body[data-dsh-deepseek-workshop] [data-shortcut-modal='settings'][data-dsh-frame='dialog'] {
+    grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) auto;
+    width: calc(100vw - 16px);
+    padding: 5px;
+  }
+
+  body[data-dsh-deepseek-workshop] [data-shortcut-modal='settings'] > [class$='_navTitle'] {
+    grid-area: 1 / 1;
+    padding-inline: 12px;
+  }
+
+  body[data-dsh-deepseek-workshop] [data-shortcut-modal='settings'] > [class$='_header'] {
+    grid-area: 1 / 2;
+  }
+
+  body[data-dsh-deepseek-workshop] [data-shortcut-modal='settings'] > nav {
+    grid-area: 2 / 1 / 3 / -1;
+    padding: 0 10px 8px;
+  }
+
+  body[data-dsh-deepseek-workshop] [data-shortcut-modal='settings'] > nav [class$='_navList'] {
+    flex-direction: row;
+    overflow: auto hidden;
+    scrollbar-width: thin;
+    scrollbar-color: var(--dsw-alias-scrollbar-hover-l1) transparent;
+  }
+
+  body[data-dsh-deepseek-workshop] [data-shortcut-modal='settings'][data-dsh-frame='dialog'] > nav button {
+    flex: none;
+    white-space: nowrap;
+    padding-inline: 10px;
+  }
+
+  body[data-dsh-deepseek-workshop] [data-shortcut-modal='settings'] > [class$='_options'] {
+    grid-area: 3 / 1 / 4 / -1;
+    padding: 0 12px 16px;
+  }
+
+  body[data-dsh-deepseek-workshop] [data-slot='settings.general.item'] > [class$='_row'] {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  body[data-dsh-deepseek-workshop] .ornamentHeadbandCorner {
+    display: none;
   }
 }
 

@@ -385,11 +385,12 @@ describe('DeepSeek cloud paper stylesheet', () => {
     expect(stylesheet).not.toContain('repeating-linear-gradient')
   })
 
-  it('shows settings navigation hover feedback without a transition', () => {
-    expect(stylesheet).toMatch(/\[role='dialog'\]\[data-dsh-frame='dialog'\] > nav button\s*\{[^}]*transition: none/)
-    expect(stylesheet).toMatch(
-      /\[role='dialog'\]\[data-dsh-frame='dialog'\] > nav button:hover:not\(:disabled\)\s*\{[^}]*transform: none/,
-    )
+  it('keeps hover and input effects scoped to skin-owned targets', () => {
+    expect(stylesheet).not.toContain('body[data-dsh-deepseek-workshop] button {')
+    expect(stylesheet).not.toContain('body[data-dsh-deepseek-workshop] button:hover')
+    expect(stylesheet).not.toContain("body[data-dsh-deepseek-workshop] [role='dialog'] {")
+    expect(stylesheet).not.toContain("body[data-dsh-deepseek-workshop] [role='treeitem'] {")
+    expect(stylesheet).toMatch(/\[data-dsh-frame='dialog'\] > nav button\s*\{[^}]*transition: none/)
   })
 
   it('uses the shared redrawn nine-slice frame with responsive and printable fallbacks', () => {
@@ -414,12 +415,10 @@ describe('DeepSeek cloud paper stylesheet', () => {
     expect(stylesheet).not.toContain('border-image-slice: 90 120 90 120 fill')
     expect(stylesheet).not.toContain('border-image-slice: 80 120 90 120 fill')
     expect(stylesheet).not.toContain('border-image-slice: 55 120 55 120 fill')
-    expect(stylesheet).toContain('left: calc(var(--dsw-x) + var(--dsw-w) - 32px)')
+    expect(stylesheet).toContain('top: calc(var(--dsw-y) + var(--dsw-h) / 2 - 12px)')
     expect(stylesheet).toContain('transform: rotate(5deg) scaleX(-1)')
-    expect(stylesheet).toContain('top: calc(var(--dsw-y) - 11px)')
+    expect(stylesheet).toContain('.ornament[hidden]')
     expect(stylesheet).toContain('left: calc(var(--dsw-x) + var(--dsw-w) + 7px)')
-    expect(stylesheet).toContain('width: 48px')
-    expect(stylesheet).toContain('height: 43px')
     expect(stylesheet).toContain('top: calc(var(--dsw-y) + var(--dsw-h) - 100px)')
     expect(stylesheet).toContain('left: calc(var(--dsw-x) + 20px)')
     expect(stylesheet).toMatch(
@@ -472,33 +471,10 @@ describe('DeepSeek cloud paper stylesheet', () => {
     )
   })
 
-  it('keeps settings frame artwork tight to its host boundaries', () => {
-    expect(stylesheet).toMatch(
-      /\[data-slot='sidebar\.settings'\]\s+\[role='dialog'\]\[data-dsh-frame='dialog'\][^{]*\{[^}]*border-image-outset: 0/,
-    )
-    expect(stylesheet).toMatch(
-      /\[data-slot='sidebar\.settings'\] \[data-dsh-frame='surface'\][^{]*\{[^}]*border-image-outset: 0/,
-    )
-    expect(stylesheet).toMatch(
-      /\[data-slot='sidebar\.settings'\] \[data-dsh-frame='control'\][^{]*\{[^}]*border-image-outset: 0/,
-    )
-    expect(stylesheet).not.toMatch(
-      /\[data-slot='sidebar\.settings'\] \[data-dsh-frame\]:not\(\[data-dsh-frame='dialog'\]\)/,
-    )
-  })
-
-  it('keeps settings control artwork with spaced rows and content-sized controls', () => {
-    expect(stylesheet).toMatch(
-      /\[data-slot='sidebar\.settings'\] \[data-dsh-control-row\][^{]*\{[^}]*gap: 16px !important[^}]*padding-inline: 10px !important/,
-    )
-    expect(stylesheet).toMatch(
-      /\[data-slot='sidebar\.settings'\] \[data-dsh-control-row\] > \[data-dsh-frame='control'\][^{]*\{[^}]*flex-basis: auto !important[^}]*min-width: min-content !important/,
-    )
-    expect(stylesheet).not.toMatch(
-      /\[data-slot='sidebar\.settings'\] \[data-dsh-frame='control'\][^{]*\{[^}]*margin-inline/,
-    )
-    expect(stylesheet).not.toMatch(/\[data-dsh-control-row\][^{]*\{[^}]*flex-basis: 0 !important/)
-    expect(stylesheet).not.toMatch(/\[data-dsh-frame='control'\][^{]*\{[^}]*white-space: nowrap !important/)
+  it('moves settings navigation above the content on narrow windows', () => {
+    expect(stylesheet).toMatch(/@media \(max-width: 740px\)[\s\S]*?grid-template: auto auto minmax\(0, 1fr\)/)
+    expect(stylesheet).toMatch(/_navList'\][^{]*\{[^}]*flex-direction: row[^}]*overflow: auto hidden/)
+    expect(stylesheet).not.toContain('min-width: min-content !important')
   })
 
   it('keeps text clear of decorative frame artwork', () => {
@@ -512,13 +488,7 @@ describe('DeepSeek cloud paper stylesheet', () => {
       /\[data-dsh-frame='composer-shell'\][^{]*\{[^}]*border-image-source: var\(--dsw-frame-composer\)[^}]*border-image-width: 16px[^}]*border-image-outset: 0/,
     )
     expect(stylesheet).toMatch(
-      /\[data-dsh-frame='panel'\][^{]*\{[^}]*padding-block: 14px !important[^}]*padding-inline: 24px !important/,
-    )
-    expect(stylesheet).toMatch(
-      /\[data-slot='sidebar\.settings'\] \[data-dsh-frame='surface'\] > :first-child[^}]*\{[^}]*padding-inline-start: 16px !important/,
-    )
-    expect(stylesheet).toMatch(
-      /\[data-slot='sidebar\.settings'\] \[data-dsh-frame='surface'\]:has\(> span > button\)[^{]*\{[^}]*padding-inline-end: 16px !important/,
+      /\[data-dsh-frame='panel'\][^{]*\{[^}]*min-width: 0[^}]*padding-inline: clamp\(12px, 2vw, 24px\)/,
     )
   })
 

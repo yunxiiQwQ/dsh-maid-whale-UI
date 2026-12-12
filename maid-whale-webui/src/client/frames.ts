@@ -1,10 +1,12 @@
 import { FRAME_ART, FRAME_IDS, type FrameId, type FrameMode } from './frame-art.generated.ts'
 import {
+  composerSelector,
   createForeignUiGate,
   createStyleReader,
   createVisibility,
   cssModuleClass,
   mutationNeedsScan,
+  workspaceTree,
   type ForeignUiGate,
   type StyleReader,
   type VisibilityCheck,
@@ -36,11 +38,9 @@ const FRAME_VALUES: Record<FrameId, string> = {
   primaryButton: 'primary-button',
 }
 
-const SELECTORS: Record<FrameId, string> = {
+const SELECTORS = {
   selectedNav: '[role="treeitem"][aria-selected="true"]',
-  composer: 'textarea, [contenteditable="true"], input:not([type])',
   dialog: '[role="dialog"]',
-  message: ':not(*)',
   menu: '[role="menu"], [role="listbox"], [role="combobox"]',
   panel:
     'main > section, [role="main"] > section, [data-settings-section], [data-slot="conversation.view"] .md-code-block',
@@ -64,7 +64,7 @@ const INTERACTIVE_FRAME_SELECTOR = [
 // native borders; every framing pass rejects plugin-authored subtrees (see
 // createForeignUiGate) so decorations stay on the DSH-hosted UI only.
 const FRAME_EXCLUSION_SELECTOR =
-  'a, [role="link"], code, code *, [data-shortcut-modal="settings"] *, [data-skin-chrome], [data-skin-chrome] *'
+  'a, [role="link"], code, code *, th, td, [data-shortcut-modal="settings"] *, [data-skin-chrome], [data-skin-chrome] *'
 
 const CONVERSATION_CSS_MODULES = {
   userMessage: '@deepseek-ai/dsh-client-ui-conversation/MessageItem.module.css',
@@ -130,8 +130,11 @@ function messageTargets(pass: ScanPass): MessageTarget[] {
   ].filter(({ target }) => !pass.isForeignUi(target) && pass.isVisible(target))
 }
 
-function visibleCandidates(pass: ScanPass, id: FrameId): HTMLElement[] {
-  return Array.from(pass.body.querySelectorAll<HTMLElement>(SELECTORS[id])).filter(
+function visibleCandidates(pass: ScanPass, id: keyof typeof SELECTORS | 'composer'): HTMLElement[] {
+  const scope = id === 'selectedNav' ? workspaceTree(pass.body, pass.isForeignUi) : pass.body
+  if (!scope) return []
+  const selector = id === 'composer' ? composerSelector(pass.body) : SELECTORS[id]
+  return Array.from(scope.querySelectorAll<HTMLElement>(selector)).filter(
     (target) => !target.matches(FRAME_EXCLUSION_SELECTOR) && !pass.isForeignUi(target) && pass.isVisible(target),
   )
 }
@@ -195,7 +198,7 @@ function closestBorderedAncestor(target: HTMLElement, pass: ScanPass): HTMLEleme
 function selectTargets(pass: ScanPass): Map<FrameId, HTMLElement[]> {
   const result = new Map<FrameId, HTMLElement[]>()
   const selectedNav = visibleCandidates(pass, 'selectedNav').slice(0, 1)
-  const composer = visibleCandidates(pass, 'composer').slice(0, 1)
+  const composer = visibleCandidates(pass, 'composer')
   const dialogs = visibleCandidates(pass, 'dialog')
   const menus = visibleCandidates(pass, 'menu')
   const reserved = [...composer, ...dialogs, ...menus]
@@ -270,16 +273,27 @@ export function createFrameController(body: HTMLElement): FrameController {
       '@deepseek-ai/dsh-client-ui-conversation/InputBar.module.css',
       'card',
     )
+    const pluginGroup = cssModuleClass(
+      body.ownerDocument,
+      '@deepseek-ai/dsh-client-ui-plugin-manager/PluginManagerPage.module.css',
+      'group',
+    )
     const isBorderlessControl = createBorderlessControlProbe(body.ownerDocument)
     for (const id of FRAME_IDS) {
       targets.get(id)?.forEach((target) => {
         desired.set(target, { frame: FRAME_VALUES[id] })
       })
     }
+    // The welcome card can render before an editable workspace is selected.
+    if (inputCardClass) {
+      body.querySelectorAll<HTMLElement>(`.${inputCardClass}`).forEach((card) => {
+        if (!pass.isForeignUi(card) && pass.isVisible(card)) desired.set(card, { frame: 'composer-shell' })
+      })
+    }
     targets.get('composer')?.forEach((target) => {
-      const shell =
-        (inputCardClass && target.closest<HTMLElement>(`.${inputCardClass}`)) || closestBorderedAncestor(target, pass)
-      if (shell) desired.set(shell, { frame: 'composer-shell' })
+      if (inputCardClass && target.closest(`.${inputCardClass}`)) return
+      const shell = closestBorderedAncestor(target, pass)
+      if (shell && !desired.has(shell)) desired.set(shell, { frame: 'composer-shell' })
     })
     messageTargets(pass).forEach(({ target, role }) => {
       desired.set(target, { frame: 'message', role })
@@ -295,6 +309,12 @@ export function createFrameController(body: HTMLElement): FrameController {
       )
         return
       const existing = target.dataset.dshFrame
+      if (pluginGroup && target.classList.contains(pluginGroup)) {
+        desired.set(target, { frame: 'panel' })
+        return
+      }
+      // A closed workspace search reuses the expanded field's DOM node.
+      if (target.matches('[role="treeitem"], [data-slot="sidebar.workspaces"] [class$="_search"]')) return
       if (existing === 'control' || existing === 'surface') {
         desired.set(target, { frame: existing })
         return
@@ -380,8 +400,13 @@ export function createFrameController(body: HTMLElement): FrameController {
   }
 
   const observer = new MutationObserver((mutations) => {
-    if (mutationNeedsScan(mutations)) schedule()
+    const external = mutations.filter(
+      ({ target }) => !(target instanceof Element && target.closest('[data-skin-chrome]')),
+    )
+    if (mutationNeedsScan(external)) schedule()
   })
+  observer.observe(body.ownerDocument.head, { childList: true, subtree: true })
+  view.addEventListener('resize', schedule)
   observer.observe(body, {
     attributes: true,
     attributeFilter: [
@@ -416,6 +441,7 @@ export function createFrameController(body: HTMLElement): FrameController {
       disposed = true
       if (frame != null) cancelFrame(frame)
       observer.disconnect()
+      view.removeEventListener('resize', schedule)
       clearMarkers()
       for (const property of Object.values(FRAME_PROPERTIES)) body.style.removeProperty(property)
     },

@@ -4,7 +4,7 @@ import { registerCompanionSettingsCard } from '../src/client/companion-settings.
 
 interface SlotRegistration {
   options: Record<string, unknown>
-  component: () => unknown
+  component: (props: { subject: { kind: string; pkg: { name: string } } }) => unknown
 }
 
 async function flush(): Promise<void> {
@@ -26,7 +26,7 @@ function slotsHarness() {
         injectedSlots.push(slot)
         callback()
       },
-      register: (options: Record<string, unknown>, component: () => unknown) => {
+      register: (options: Record<string, unknown>, component: SlotRegistration['component']) => {
         registrations.push({ options, component })
       },
     },
@@ -38,13 +38,15 @@ describe('companion settings card slot registration', () => {
   it('registers the card synchronously through the DSH platform React module', () => {
     const { ctx, registrations, injectedSlots } = slotsHarness()
     registerCompanionSettingsCard(ctx as never)
-    expect(registrations).toHaveLength(1)
-    expect(injectedSlots).toEqual(['settings.plugin.item'])
+    expect(injectedSlots).toEqual(['plugins.detail.section', 'settings.plugin.item'])
+    const detail = (name: string) => registrations[0].component({ subject: { kind: 'bundle', pkg: { name } } })
+    expect(detail('@yunxii/dsh-client-ui-skin-maid-whale-webui')).not.toBeNull()
+    expect(detail('dsh-purge')).toBeNull()
     // The settings UI dispatches this keyed slot by the Host settings
     // namespace, so the browser card must use the exact namespace registered
     // by src/index.ts.
-    expect(registrations[0].options.key).toBe('maid-whale-webui')
-    expect(typeof registrations[0].component).toBe('function')
+    expect(registrations[1].options.key).toBe('maid-whale-webui')
+    expect(typeof registrations[1].component).toBe('function')
   })
 
   it('fails quietly when the slot contract is missing or broken', async () => {
