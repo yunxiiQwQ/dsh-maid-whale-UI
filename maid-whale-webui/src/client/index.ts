@@ -196,6 +196,7 @@ export function apply(ctx: Context): void {
   }
   const chromeObserver = new MutationObserver(scheduleChrome)
   chromeObserver.observe(body, { childList: true, subtree: true })
+  chromeObserver.observe(document.head, { childList: true })
   window.addEventListener('resize', scheduleChrome)
 
   setBackdrop()

@@ -234,8 +234,20 @@ body[data-dsh-deepseek-workshop] [role='treeitem'][aria-selected='true'][data-ds
   font-weight: 600;
 }
 
-body[data-dsh-deepseek-workshop] [data-dsh-ornament-target='bow']:not(:hover, :focus-within) {
-  padding-inline-end: 32px;
+body[data-dsh-deepseek-workshop] [data-dsh-ornament-target='bow'] {
+  position: relative;
+  min-height: 36px;
+  margin-block-start: 12px;
+  padding-inline-end: 40px;
+  font-weight: 650;
+}
+
+body[data-dsh-deepseek-workshop] [data-dsh-ornament-target='bow'] > [class$='_title'] {
+  margin-inline-end: 4px;
+}
+
+body[data-dsh-deepseek-workshop] [data-dsh-ornament-target='bow'] > [class$='_rowActions'] {
+  gap: 5px;
 }
 
 body[data-dsh-deepseek-workshop] [role='dialog'][data-dsh-frame='dialog'] {
@@ -354,7 +366,7 @@ body[data-dsh-deepseek-workshop] [data-dsh-frame='composer-shell'] [data-compose
 
 body[data-dsh-deepseek-workshop] [data-dsh-frame='composer-shell'] {
   min-width: 0;
-  padding: 14px 6px 4px;
+  padding: 14px 6px 8px;
   margin-block: 4px;
   border-width: 1px;
   border-color: transparent;
@@ -379,6 +391,9 @@ body[data-dsh-deepseek-workshop] [data-dsh-frame='dialog'] {
 }
 
 body[data-dsh-deepseek-workshop] [data-dsh-frame='menu'] {
+  /* Desktop draws a frosted material over the border image. */
+  --dsw-menu-surface-fill: transparent;
+  --dsw-menu-backdrop-filter: none;
   border-image-source: var(--dsw-frame-menu);
   border-image-width: 10px;
   border-image-outset: 0;
@@ -422,6 +437,7 @@ body[data-dsh-deepseek-workshop] [data-dsh-frame='control'] {
 
 /* Keep the workspace frame inside the scrolling column. */
 body[data-dsh-deepseek-workshop] [data-slot='sidebar.workspaces'] > :where([class$='_root']) {
+  container: whale-workspaces / inline-size;
   box-sizing: border-box;
   border-width: 2px;
   border-style: solid;
@@ -472,15 +488,12 @@ body[data-dsh-deepseek-workshop] [data-slot='conversation.session.header'] > [da
   border-image-width: 7px;
 }
 
-/* Keep host button metrics and switch thumbs intact in dense toolbars. */
-body[data-dsh-deepseek-workshop] [data-dsh-frame='control'],
-body[data-dsh-deepseek-workshop] [data-dsh-frame='surface'] {
-  border-width: 1px;
-}
-
+/* Reserve the 2px border around the original switch track. */
 body[data-dsh-deepseek-workshop] [data-dsh-frame='control'][role='switch'] {
-  border: none;
-  box-shadow: inset 0 0 0 1px var(--dsw-alias-border-l2);
+  width: 40px;
+  height: 24px;
+  border-width: 2px;
+  border-image-slice: 48;
 }
 
 body[data-dsh-deepseek-workshop] [data-dsh-frame='panel']:has(> pre),
@@ -537,10 +550,17 @@ body[data-dsh-deepseek-workshop] [data-shortcut-modal='settings'][data-dsh-frame
   transition: none;
 }
 
+body[data-dsh-deepseek-workshop] [data-dsh-frame='surface']:has(> [data-slot='settings.general.group']) {
+  padding: 2px 16px;
+  border-radius: 16px;
+  background-color: var(--dsw-alias-bg-layer-1);
+  box-shadow: var(--dsw-paper-shadow);
+}
+
 body[data-dsh-deepseek-workshop]
   [data-shortcut-modal='settings']
   [data-slot='settings.general.item']
-  :is([class$='_selector'], [class$='_stepper'], [class$='_themeCube'], [class$='_button']) {
+  [data-dsh-frame='control']:not([role='switch']) {
   background-color: var(--dsw-specific-selector);
   box-shadow: inset 0 0 0 1px var(--dsw-alias-border-l2);
 }
@@ -548,7 +568,9 @@ body[data-dsh-deepseek-workshop]
 body[data-dsh-deepseek-workshop]
   [data-shortcut-modal='settings']
   [data-slot='settings.general.item']
-  :is(button[aria-pressed='true'], [class$='_selected'], button:hover:not(:disabled)) {
+  [data-dsh-frame='control']:is(button[aria-pressed='true'], [class$='_selected'], button:hover:not(:disabled)):not(
+    [role='switch']
+  ) {
   background-color: var(--dsw-specific-sidebar-nav-item-active);
   color: var(--dsw-alias-brand-text);
   box-shadow: inset 0 0 0 1px var(--dsw-static-blue-400);
@@ -624,19 +646,13 @@ body[data-dsh-deepseek-workshop] [data-dsh-frame='primary-button']:focus-visible
   outline-offset: 4px;
 }
 
-body[data-dsh-deepseek-workshop] .ornamentLayer {
-  position: fixed;
-  inset: 0;
-  z-index: 7;
-  overflow: hidden;
-  pointer-events: none;
-}
-
+/* The art travels with its host. Menus and dialogs stack above the page
+   without covering their own controls or suppressing unrelated decorations. */
 body[data-dsh-deepseek-workshop] .ornament {
-  position: absolute;
   display: block;
-  max-width: none;
+  flex: none;
   object-fit: contain;
+  pointer-events: none;
   user-select: none;
   opacity: 0.94;
   filter: saturate(0.42) sepia(0.14) drop-shadow(1px 1px 0 rgba(49, 93, 120, 0.08));
@@ -647,69 +663,155 @@ body[data-dsh-deepseek-workshop][data-ds-dark-theme] .ornament {
 }
 
 body[data-dsh-deepseek-workshop] .ornamentBow {
-  top: calc(var(--dsw-y) + var(--dsw-h) / 2 - 12px);
-  left: calc(var(--dsw-x) + var(--dsw-w) - 29px);
-  width: 24px;
-  height: 24px;
+  position: absolute;
+  top: -12px;
+  right: 1px;
+  width: 38px;
+  height: 42px;
   transform: rotate(5deg) scaleX(-1);
 }
 
+body[data-dsh-deepseek-workshop] [data-slot='sidebar.workspaces'] [data-dsh-ornament-target='whaleTail'] {
+  height: 48px;
+  padding-inline-start: 6px;
+}
+
+body[data-dsh-deepseek-workshop] [data-dsh-ornament-target='whaleTail'] > [class*='_sectionLabel'] {
+  order: -2;
+  flex-shrink: 1;
+}
+
+body[data-dsh-deepseek-workshop]
+  [data-slot='sidebar.workspaces']
+  [class*='_rail']
+  > [data-dsh-ornament-target='whaleTail'] {
+  flex-direction: column;
+  height: auto;
+  padding: 0;
+}
+
 body[data-dsh-deepseek-workshop] .ornamentWhaleTail {
-  top: calc(var(--dsw-y) + var(--dsw-h) / 2 - 15px);
-  left: calc(var(--dsw-x) + var(--dsw-w) + 7px);
-  width: 34px;
-  height: 30px;
+  order: -1;
+  width: 48px;
+  max-width: 100%;
+  height: 43px;
   transform: rotate(-3deg);
 }
 
+/* Keep the search and workspace buttons together when they need their own row. */
+@container whale-workspaces (width < 196px) {
+  body[data-dsh-deepseek-workshop] [data-dsh-ornament-target='whaleTail']:has(> [class$='_searchSlot']) {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    height: auto;
+  }
+
+  body[data-dsh-deepseek-workshop]
+    [data-dsh-ornament-target='whaleTail']:has(> [class$='_searchSlot'])
+    > [class*='_sectionLabel'] {
+    max-width: none;
+  }
+
+  body[data-dsh-deepseek-workshop] [data-dsh-ornament-target='whaleTail'] > [class$='_searchSlot'] {
+    grid-area: 2 / 2;
+    width: 28px;
+  }
+
+  body[data-dsh-deepseek-workshop] [data-dsh-ornament-target='whaleTail'] > [class$='_headerActions'] {
+    grid-area: 2 / 3;
+  }
+}
+
 body[data-dsh-deepseek-workshop] .ornamentApronCrest {
-  top: calc(var(--dsw-y) + var(--dsw-h) - 100px);
-  left: calc(var(--dsw-x) + 20px);
   width: 80px;
   height: 80px;
 }
 
-body[data-dsh-deepseek-workshop] .ornamentLayer:has(:is(.ornamentApronCrest, .ornamentHeadbandCorner):not([hidden])) {
-  z-index: 1001;
+body[data-dsh-deepseek-workshop] .ornamentHeadbandCorner {
+  width: 70px;
+  height: 82px;
+  transform: rotate(4deg);
 }
 
-body[data-dsh-deepseek-workshop] .ornament[hidden],
-body[data-dsh-deepseek-workshop]:has([data-dsh-ornament-target='bow']:is(:hover, :focus-within)) .ornamentBow,
-body[data-dsh-deepseek-workshop]:has([role='dialog']) .ornament:not(.ornamentApronCrest, .ornamentHeadbandCorner),
-body[data-dsh-deepseek-workshop]:has([role='menu'], [role='listbox']) .ornamentLayer {
-  display: none;
+body[data-dsh-deepseek-workshop] [data-dsh-ornament-target='apronCrest'] > .ornamentApronCrest {
+  align-self: flex-start;
+  margin: auto 0 8px 8px;
+}
+
+body[data-dsh-deepseek-workshop] [data-dsh-frame='dialog'] > .ornamentHeadbandCorner {
+  order: -1;
+  margin-inline-start: auto;
+}
+
+/* Keep the headband between the settings actions and the close button. */
+body[data-dsh-deepseek-workshop] [data-shortcut-modal='settings'] > [data-dsh-ornament-target='headbandCorner'] {
+  height: 82px;
+  padding-block: 0;
+  align-items: center;
+}
+
+body[data-dsh-deepseek-workshop] [data-dsh-ornament-target='headbandCorner'] > [class$='_close'] {
+  order: 1;
+}
+
+body[data-dsh-deepseek-workshop]
+  [data-shortcut-modal='settings']:where(:has(.ornamentHeadbandCorner))
+  > [class$='_navTitle'] {
+  align-self: center;
+  padding-block: 0;
 }
 
 body[data-dsh-deepseek-workshop] .ornamentHairWave {
-  top: calc(var(--dsw-y) - 21px);
-  left: calc(var(--dsw-x) + var(--dsw-w) + 10px);
+  display: inline-block;
+  vertical-align: middle;
+  margin-inline-start: 10px;
   width: 104px;
   height: 54px;
   transform: rotate(-2deg);
 }
 
 body[data-dsh-deepseek-workshop] .ornamentBubbles {
-  top: calc(var(--dsw-y) + 6px);
-  left: calc(var(--dsw-x) + var(--dsw-w) + 6px);
-  width: 42px;
-  height: 42px;
+  width: 48px;
+  height: 48px;
   transform: rotate(3deg);
 }
 
-body[data-dsh-deepseek-workshop] .ornamentHeadbandCorner {
-  top: calc(var(--dsw-y) + var(--dsw-h) - 84px);
-  left: calc(var(--dsw-x) + 20px);
-  width: 56px;
-  height: 64px;
-  transform: rotate(4deg);
+body[data-dsh-deepseek-workshop] .ornamentRibbonTab {
+  width: 100px;
+  height: 46px;
+  transform: rotate(-2deg);
 }
 
-body[data-dsh-deepseek-workshop] .ornamentRibbonTab {
-  top: calc(var(--dsw-y) + 4px);
-  left: calc(var(--dsw-x) - 82px);
-  width: 78px;
-  height: 36px;
-  transform: rotate(-2deg);
+/* Both states share the same top edge so typing never moves the editor.
+   Leave the workspace picker above the ribbon and the first line below it. */
+body[data-dsh-deepseek-workshop] [class$='_composerSeat']:has(> [data-slot='conversation.composer']) {
+  container: whale-composer / inline-size;
+}
+
+body[data-dsh-deepseek-workshop] [data-dsh-frame='composer-shell'][data-dsh-ornament-target] {
+  position: relative;
+  margin-block-start: 30px;
+  padding-top: 24px;
+}
+
+body[data-dsh-deepseek-workshop] [data-dsh-frame='composer-shell'] > .ornament {
+  position: absolute;
+  top: -26px;
+}
+
+body[data-dsh-deepseek-workshop] [data-dsh-frame='composer-shell'] > .ornamentBubbles {
+  right: 16px;
+}
+
+body[data-dsh-deepseek-workshop] [data-dsh-frame='composer-shell'] > .ornamentRibbonTab {
+  left: 16px;
+}
+
+@container whale-composer (min-width: 820px) {
+  body[data-dsh-deepseek-workshop] [data-dsh-frame='composer-shell'] > .ornamentBubbles {
+    top: -21px;
+    right: -49px;
+  }
 }
 
 /* Never float a button over the composer or a plugin when the footer disappears. */
@@ -828,16 +930,20 @@ body[data-dsh-deepseek-workshop] .petToggleImage {
 
   body[data-dsh-deepseek-workshop] [data-shortcut-modal='settings'] > [class$='_navTitle'] {
     grid-area: 1 / 1;
-    padding-inline: 12px;
+    padding-inline: 10px 0;
   }
 
   body[data-dsh-deepseek-workshop] [data-shortcut-modal='settings'] > [class$='_header'] {
     grid-area: 1 / 2;
+    gap: 4px;
+    padding-inline: 4px;
   }
 
   body[data-dsh-deepseek-workshop] [data-shortcut-modal='settings'] > nav {
     grid-area: 2 / 1 / 3 / -1;
     padding: 0 10px 8px;
+    flex-direction: row;
+    align-items: center;
   }
 
   body[data-dsh-deepseek-workshop] [data-shortcut-modal='settings'] > nav [class$='_navList'] {
@@ -862,19 +968,6 @@ body[data-dsh-deepseek-workshop] .petToggleImage {
     flex-wrap: wrap;
     gap: 8px;
   }
-
-  body[data-dsh-deepseek-workshop] .ornamentHeadbandCorner {
-    display: none;
-  }
-}
-
-@media (max-width: 959px), print {
-  body[data-dsh-deepseek-workshop] .ornamentApronCrest,
-  body[data-dsh-deepseek-workshop] .ornamentHairWave,
-  body[data-dsh-deepseek-workshop] .ornamentBubbles,
-  body[data-dsh-deepseek-workshop] .ornamentRibbonTab {
-    display: none;
-  }
 }
 
 @media print {
@@ -887,7 +980,7 @@ body[data-dsh-deepseek-workshop] .petToggleImage {
     box-shadow: none !important;
   }
 
-  body[data-dsh-deepseek-workshop] .ornamentLayer {
+  body[data-dsh-deepseek-workshop] .ornament {
     display: none;
   }
 

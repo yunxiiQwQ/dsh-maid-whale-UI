@@ -43,17 +43,25 @@ describe('ornament controller', () => {
     expect(document.querySelectorAll('img[data-dsh-ornament]')).toHaveLength(4)
 
     input.focus()
+    await tick()
+    expect(document.querySelector('[data-dsh-ornament="bubbles"]')).not.toBeNull()
+    input.value = 'Hello'
     input.dispatchEvent(new InputEvent('input', { bubbles: true }))
     await tick()
     expect(document.querySelector('[data-dsh-ornament="bubbles"]')).toBeNull()
     expect(document.querySelector('[data-dsh-ornament="ribbonTab"]')).not.toBeNull()
+
+    input.value = ''
+    input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+    await tick()
+    expect(document.querySelector('[data-dsh-ornament="bubbles"]')).not.toBeNull()
 
     const dialog = document.createElement('section')
     dialog.setAttribute('role', 'dialog')
     document.body.append(dialog)
     await tick()
     expect(document.querySelector('[data-dsh-ornament="apronCrest"]')).not.toBeNull()
-    expect(document.querySelectorAll('img[data-dsh-ornament]')).toHaveLength(4)
+    expect(document.querySelectorAll('img[data-dsh-ornament]')).toHaveLength(5)
 
     const before = document.querySelector<HTMLImageElement>('[data-dsh-ornament="bow"]')!.src
     controller.setMode('dark')
@@ -61,26 +69,30 @@ describe('ornament controller', () => {
 
     controller.dispose()
     controller = undefined
-    expect(document.querySelector('[data-skin-chrome="ornaments"]')).toBeNull()
+    expect(document.querySelector('[data-dsh-ornament]')).toBeNull()
     expect(document.querySelector('[data-dsh-ornament-target]')).toBeNull()
   })
 
-  it('keeps only the narrow-screen ornament pair', () => {
+  it('keeps the page ornaments and switches to a headband on narrow screens', () => {
     fixture()
     const dialog = document.createElement('section')
     dialog.setAttribute('role', 'dialog')
+    dialog.dataset.shortcutModal = 'settings'
+    dialog.innerHTML = '<nav></nav><div class="settings_header"><button>关闭</button></div>'
     document.body.append(dialog)
     controller = createOrnamentController(document.body, { wide: true })
     controller.sync()
+    expect(dialog.querySelector('nav > [data-dsh-ornament="apronCrest"]')).not.toBeNull()
 
     controller.setWide(false)
+    expect(dialog.querySelector('.settings_header > [data-dsh-ornament="headbandCorner"]')).not.toBeNull()
 
     expect(
       Array.from(
         document.querySelectorAll<HTMLImageElement>('img[data-dsh-ornament]'),
         (image) => image.dataset.dshOrnament,
       ),
-    ).toEqual(['whaleTail', 'bow', 'headbandCorner'])
+    ).toEqual(['bow', 'whaleTail', 'hairWave', 'bubbles', 'headbandCorner'])
   })
 
   it('anchors the whale tail to the workspace label immediately before the tree area', () => {
@@ -138,7 +150,7 @@ describe('ornament controller', () => {
         document.querySelectorAll<HTMLImageElement>('img[data-dsh-ornament]'),
         (image) => image.dataset.dshOrnament,
       ),
-    ).toEqual(['whaleTail', 'bow'])
+    ).toEqual(['bow', 'whaleTail', 'hairWave', 'bubbles'])
   })
 
   it('does not rescan the full tree for streamed text-only mutations', async () => {

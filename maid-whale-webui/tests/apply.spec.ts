@@ -227,7 +227,7 @@ describe('DeepSeek cloud paper skin', () => {
     }
   })
 
-  it('integrates one light-dark ornament layer', async () => {
+  it('keeps one bow on its selected row when changing themes', async () => {
     installMatchMedia(true)
     document.body.innerHTML = `
       <nav role="tree"><button role="treeitem" aria-selected="true">Chat</button></nav>
@@ -238,7 +238,7 @@ describe('DeepSeek cloud paper skin', () => {
 
     window.dispatchEvent(new Event('focus'))
     window.dispatchEvent(new Event('blur'))
-    expect(document.querySelectorAll('[data-skin-chrome="ornaments"]')).toHaveLength(1)
+    expect(document.querySelectorAll('[role="treeitem"] > [data-dsh-ornament="bow"]')).toHaveLength(1)
 
     document.body.setAttribute('data-ds-dark-theme', '')
     await tick()
@@ -331,7 +331,7 @@ describe('DeepSeek cloud paper skin', () => {
 
     expect(document.body.hasAttribute('data-dsh-deepseek-workshop')).toBe(false)
     expect(document.body.querySelector('[data-skin-chrome="mascot"]')).toBeNull()
-    expect(document.body.querySelector('[data-skin-chrome="ornaments"]')).toBeNull()
+    expect(document.body.querySelector('[data-dsh-ornament]')).toBeNull()
     expect(document.head.querySelector('link[data-deepseek-workshop-icon]')).toBeNull()
     expect(document.body.style.getPropertyValue('background-image')).toContain('prior.png')
     expect(document.body.style.getPropertyValue('background-attachment')).toBe('scroll')
@@ -358,9 +358,9 @@ describe('DeepSeek cloud paper stylesheet', () => {
     expect(stylesheet).toContain('--dsw-alias-bg-layer-1: rgba(44, 63, 77, 0.98)')
   })
 
-  it('keeps the generated ornament layer responsive', () => {
+  it('keeps decorations attached to responsive host layouts', () => {
     expect(stylesheet).not.toContain('.mascot')
-    expect(stylesheet).toContain('.ornamentLayer')
+    expect(stylesheet).not.toContain('.ornamentLayer')
     expect(stylesheet).toContain('.ornamentBow')
     expect(stylesheet).toContain('.ornamentWhaleTail')
     expect(stylesheet).toContain('.ornamentApronCrest')
@@ -368,7 +368,7 @@ describe('DeepSeek cloud paper stylesheet', () => {
     expect(stylesheet).toContain('.ornamentBubbles')
     expect(stylesheet).toContain('.ornamentHeadbandCorner')
     expect(stylesheet).toContain('.ornamentRibbonTab')
-    expect(stylesheet).toContain('@media (max-width: 959px), print')
+    expect(stylesheet).toContain('@container whale-composer')
   })
 
   it('polishes semantic DSH components without CSS-drawn character ornaments', () => {
@@ -415,12 +415,10 @@ describe('DeepSeek cloud paper stylesheet', () => {
     expect(stylesheet).not.toContain('border-image-slice: 90 120 90 120 fill')
     expect(stylesheet).not.toContain('border-image-slice: 80 120 90 120 fill')
     expect(stylesheet).not.toContain('border-image-slice: 55 120 55 120 fill')
-    expect(stylesheet).toContain('top: calc(var(--dsw-y) + var(--dsw-h) / 2 - 12px)')
-    expect(stylesheet).toContain('transform: rotate(5deg) scaleX(-1)')
-    expect(stylesheet).toContain('.ornament[hidden]')
-    expect(stylesheet).toContain('left: calc(var(--dsw-x) + var(--dsw-w) + 7px)')
-    expect(stylesheet).toContain('top: calc(var(--dsw-y) + var(--dsw-h) - 100px)')
-    expect(stylesheet).toContain('left: calc(var(--dsw-x) + 20px)')
+    expect(stylesheet).toMatch(/\.ornamentBow\s*\{[^}]*width: 38px;[^}]*height: 42px;/)
+    expect(stylesheet).toMatch(/\.ornamentWhaleTail\s*\{[^}]*width: 48px;[^}]*height: 43px;/)
+    expect(stylesheet).toMatch(/\.ornamentRibbonTab\s*\{[^}]*width: 100px;[^}]*height: 46px;/)
+    expect(stylesheet).toMatch(/\.ornamentBubbles\s*\{[^}]*width: 48px;[^}]*height: 48px;/)
     expect(stylesheet).toMatch(
       /background-position:\s*left top,\s*center,\s*calc\(50% \+ 80px\) calc\(50% - 60px\),\s*center,\s*center,\s*center\s*!important/,
     )

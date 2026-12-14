@@ -63,8 +63,7 @@ const INTERACTIVE_FRAME_SELECTOR = [
 // Third-party plugin interfaces and the skin's own injected chrome keep their
 // native borders; every framing pass rejects plugin-authored subtrees (see
 // createForeignUiGate) so decorations stay on the DSH-hosted UI only.
-const FRAME_EXCLUSION_SELECTOR =
-  'a, [role="link"], code, code *, th, td, [data-shortcut-modal="settings"] *, [data-skin-chrome], [data-skin-chrome] *'
+const FRAME_EXCLUSION_SELECTOR = 'a, [role="link"], code, code *, th, td, [data-skin-chrome], [data-skin-chrome] *'
 
 const CONVERSATION_CSS_MODULES = {
   userMessage: '@deepseek-ai/dsh-client-ui-conversation/MessageItem.module.css',
@@ -99,14 +98,18 @@ function messageTargets(pass: ScanPass): MessageTarget[] {
   const messageClass = (moduleId: string, exportName: string) =>
     cssModuleClass(document, moduleId.replace('ui-conversation', 'ui-chat'), exportName) ??
     cssModuleClass(document, moduleId, exportName)
-  const userBubbleClass = messageClass(CONVERSATION_CSS_MODULES.userMessage, 'bubble')
+  const userBubbleClass =
+    messageClass(CONVERSATION_CSS_MODULES.userMessage, 'bubble') ??
+    cssModuleClass(document, '@deepseek-ai/dsh-client-ui-primitives/UserMessageBubble.module.css', 'bubble')
   const assistantRootClass = messageClass(CONVERSATION_CSS_MODULES.assistantMessage, 'root')
   const assistantBodyClass = messageClass(CONVERSATION_CSS_MODULES.assistantMessage, 'body')
   const reasoningRootClass = messageClass(CONVERSATION_CSS_MODULES.reasoning, 'root')
+  const desktopLayout = body.querySelector('[data-slot="root"]')
 
   const userMessages = userBubbleClass
     ? Array.from(body.getElementsByClassName(userBubbleClass)).filter(
-        (target): target is HTMLElement => target instanceof HTMLElement,
+        (target): target is HTMLElement =>
+          target instanceof HTMLElement && (!desktopLayout || !!target.closest('[data-slot="conversation.view"]')),
       )
     : []
   const assistantMessages =
@@ -309,6 +312,14 @@ export function createFrameController(body: HTMLElement): FrameController {
       )
         return
       const existing = target.dataset.dshFrame
+      if (
+        target.matches(
+          '[data-slot="settings.general.item"] :is([class$="_selector"],[class*="_themeCube"],[class$="_stepper"])',
+        )
+      ) {
+        desired.set(target, { frame: 'control' })
+        return
+      }
       if (pluginGroup && target.classList.contains(pluginGroup)) {
         desired.set(target, { frame: 'panel' })
         return
@@ -414,6 +425,7 @@ export function createFrameController(body: HTMLElement): FrameController {
       'aria-selected',
       'class',
       'data-variant',
+      'data-plugin',
       'disabled',
       'hidden',
       'open',

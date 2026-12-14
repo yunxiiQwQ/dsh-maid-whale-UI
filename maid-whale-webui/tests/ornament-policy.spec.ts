@@ -14,7 +14,7 @@ describe('ornament policy', () => {
     ).toEqual(['whaleTail', 'bow', 'bubbles', 'hairWave'])
   })
 
-  it('makes composer and settings ornaments mutually exclusive', () => {
+  it('preserves page ornaments under the settings dialog', () => {
     expect(
       chooseOrnaments({
         wide: true,
@@ -23,7 +23,7 @@ describe('ornament policy', () => {
         composerEngaged: true,
         heading: true,
       }),
-    ).toEqual(['whaleTail', 'bow', 'ribbonTab', 'apronCrest'])
+    ).toEqual(['whaleTail', 'bow', 'ribbonTab', 'hairWave', 'apronCrest'])
   })
 
   it('keeps the whale tail, bow, and headband corner on narrow screens', () => {
@@ -35,7 +35,7 @@ describe('ornament policy', () => {
         composerEngaged: false,
         heading: true,
       }),
-    ).toEqual(['whaleTail', 'bow', 'headbandCorner'])
+    ).toEqual(['whaleTail', 'bow', 'bubbles', 'hairWave', 'headbandCorner'])
   })
 
   it('keeps the whale tail when no selected navigation target exists', () => {

@@ -207,6 +207,22 @@ describe('frame controller', () => {
     expect(document.querySelector('.input_scroll')?.hasAttribute('data-dsh-frame')).toBe(false)
   })
 
+  it('resolves desktop module paths and respects plugin ownership even for shared controls', () => {
+    document.body.innerHTML = `
+      <style data-plugin="@deepseek-ai/dsh-client-ui-conversation" data-path="src/client/skeleton/InputBar.module.css">.chat_card{border:0}</style>
+      <style data-plugin="@deepseek-ai/dsh-client-ui-primitives" data-path="src/client/UserMessageBubble.module.css">.chat_bubble{padding:10px}</style>
+      <div data-slot="root">
+        <div data-slot="conversation.view"><div class="chat_bubble">Hello</div></div>
+        <div class="chat_card"><div data-composer-input contenteditable="true"></div></div>
+        <div data-slot-item data-plugin="third-party"><button role="switch"></button></div>
+      </div>
+    `
+    controller = createFrameController(document.body)
+    expect(document.querySelector('.chat_card')?.getAttribute('data-dsh-frame')).toBe('composer-shell')
+    expect(document.querySelector('.chat_bubble')?.getAttribute('data-dsh-message-role')).toBe('user')
+    expect(document.querySelector('[data-slot-item] [data-dsh-frame]')).toBeNull()
+  })
+
   it('frames conversation code blocks while preserving foreign plugin code blocks', () => {
     document.body.innerHTML =
       '<div data-slot="conversation.view"><div class="md-code-block"><pre><code>npx astro preview status</code></pre></div></div>'

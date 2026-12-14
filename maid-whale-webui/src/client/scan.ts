@@ -33,11 +33,9 @@ interface ParsedStyleSheet {
   exportNames: Map<string, string | undefined>
 }
 
-/* Stylesheets injected as style[data-plugin-css] carry their module id. Host
-   UI packages live under @deepseek-ai/dsh-client-ui-*; every other tagged
-   stylesheet belongs to a plugin (this skin included), so the class names it
-   declares mark plugin-authored subtrees. */
-const NATIVE_CSS_PREFIX = '@deepseek-ai/dsh-client-ui'
+function isNativeUI(name: string): boolean {
+  return name.startsWith('@deepseek-ai/dsh-client-ui-') || name.startsWith('@deepseek-ai/dsh-client-locale')
+}
 
 const parsedStyleSheets = new WeakMap<HTMLStyleElement, ParsedStyleSheet>()
 
@@ -60,11 +58,7 @@ export function foreignClassNames(body: HTMLElement): Set<string> {
     .querySelectorAll<HTMLStyleElement>('style[data-plugin-css], style[data-plugin]')
     .forEach((style) => {
       const moduleId = style.dataset.pluginCss ?? style.dataset.plugin ?? ''
-      if (
-        moduleId.startsWith(NATIVE_CSS_PREFIX) ||
-        moduleId === '@deepseek-ai/dsh-client-locale/LanguageRow.module.css'
-      )
-        return
+      if (isNativeUI(moduleId)) return
       for (const name of parseStyleSheet(style).classNames) names.add(name)
     })
   return names
@@ -88,8 +82,12 @@ export function composerSelector(body: HTMLElement): string {
 /** Resolve a CSS-modules export name to its hashed class. Cached per
     stylesheet text so repeated syncs skip the full-text regex match. */
 export function cssModuleClass(document: Document, moduleId: string, exportName: string): string | undefined {
-  const style = Array.from(document.querySelectorAll<HTMLStyleElement>('style[data-plugin-css]')).find(
-    (candidate) => candidate.dataset.pluginCss === moduleId,
+  // Desktop also ships nested paths such as src/client/skeleton/InputBar.module.css.
+  const slash = moduleId.lastIndexOf('/')
+  const pkg = moduleId.slice(0, slash)
+  const file = moduleId.slice(slash)
+  const style = document.querySelector<HTMLStyleElement>(
+    `style[data-plugin-css="${moduleId}"], style[data-plugin="${pkg}"][data-path$="${file}"]`,
   )
   if (!style) return undefined
   const parsed = parseStyleSheet(style)
@@ -167,7 +165,11 @@ export function createForeignUiGate(body: HTMLElement): ForeignUiGate {
   const gate = (target: HTMLElement): boolean => {
     const cached = verdicts.get(target)
     if (cached !== undefined) return cached
-    let self = localRoots.has(target) || target.matches('[data-skin-chrome], [data-dsh-easyrewrite]')
+    const owner = target.dataset.plugin
+    let self =
+      (!!owner && !isNativeUI(owner)) ||
+      localRoots.has(target) ||
+      target.matches('[data-skin-chrome], [data-dsh-easyrewrite]')
     for (const name of target.classList) {
       if (foreignClasses.has(name)) {
         self = true
