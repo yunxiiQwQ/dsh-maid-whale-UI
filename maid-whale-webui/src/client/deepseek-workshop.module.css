@@ -272,8 +272,8 @@ body[data-dsh-deepseek-workshop] button[data-dsh-frame='primary-button']:hover:n
 
 body[data-dsh-deepseek-workshop] [data-dsh-message-role] :is(h1, h2) {
   color: var(--dsw-alias-label-primary);
-  font-family: 'LXGW WenKai Screen', 'STKaiti', 'Microsoft YaHei UI', sans-serif;
-  font-weight: 650;
+  font-family: 'Noto Sans SC', 'Microsoft YaHei UI', 'PingFang SC', sans-serif;
+  font-weight: 600;
   letter-spacing: 0.015em;
 }
 
